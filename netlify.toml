@@ -1,0 +1,14 @@
+[build]
+  publish = "frontend"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["pdfkit", "pg", "pg-native", "bcryptjs", "qrcode"]
+  included_files = ["backend/**", "node_modules/pdfkit/**"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login & Daftar Member — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body class="bg-slate-50 flex items-center justify-center min-h-screen p-4">
+  <div class="bg-white max-w-md w-full p-6 rounded-2xl shadow-md border space-y-5">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-bold text-teal-900">Akun Member</h1>
+        <p class="text-xs text-slate-500">Masuk atau daftar untuk menyimpan riwayat tiket Anda</p>
+      </div>
+      <a href="/index.html" class="text-xs text-teal-700 underline font-semibold">Beranda</a>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+      <button id="tabLogin" class="py-2 rounded-lg text-sm font-semibold bg-white shadow text-teal-900">Masuk Member</button>
+      <button id="tabRegister" class="py-2 rounded-lg text-sm font-semibold text-slate-600">Daftar Member</button>
+    </div>
+
+    <!-- Form Login Member -->
+    <div id="loginBox" class="space-y-3">
+      <input id="loginEmail" type="text" placeholder="Email atau Nama Pengguna" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="loginPassword" type="password" placeholder="Kata Sandi" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"></div>
+      <button id="btnLogin" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-semibold text-sm">
+        Masuk sebagai Member
+      </button>
+    </div>
+
+    <!-- Form Daftar Member -->
+    <div id="registerBox" class="space-y-3 hidden">
+      <input id="regName" type="text" placeholder="Nama Lengkap" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="regUsername" type="text" placeholder="Nama Pengguna (username)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="regEmail" type="email" placeholder="Email Aktif" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="regPhone" type="text" placeholder="No. WhatsApp (cth: 62812...)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="regPassword" type="password" minlength="6" placeholder="Password (minimal 6 digit/karakter)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <button id="btnRegister" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-sm">
+        Daftar Jadi Member
+      </button>
+    </div>
+
+    <!-- Lupa Kata Sandi -->
+    <div class="border-t pt-4 space-y-2">
+      <h2 class="text-sm font-bold text-slate-700">Lupa Kata Sandi (OTP Brevo 6 Digit)</h2>
+      <div class="flex gap-2">
+        <input id="otpEmail" type="email" placeholder="Email Terdaftar" class="flex-1 border rounded-lg px-3 py-2 text-sm" />
+        <button id="btnSendOtp" class="px-3 py-2 bg-slate-800 text-white rounded-lg text-xs">Kirim OTP</button>
+      </div>
+      <input id="otpCode" type="text" placeholder="Kode OTP 6 Digit" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="newPass" type="password" placeholder="Kata Sandi Baru (min. 6 digit)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <button id="btnReset" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold">
+        Reset Kata Sandi
+      </button>
+    </div>
+
+    <div class="border-t pt-3 text-center">
+      <a href="/admin-login.html" class="text-xs text-slate-500 hover:text-teal-800 underline">
+        Login Staf / Admin / Petugas Scanner →
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from './assets/js/app.js';
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginBox = document.getElementById('loginBox');
+    const registerBox = document.getElementById('registerBox');
+
+    tabLogin.onclick = () => {
+      loginBox.classList.remove('hidden');
+      registerBox.classList.add('hidden');
+      tabLogin.classList.add('bg-white', 'shadow', 'text-teal-900');
+      tabRegister.classList.remove('bg-white', 'shadow', 'text-teal-900');
+    };
+
+    tabRegister.onclick = () => {
+      registerBox.classList.remove('hidden');
+      loginBox.classList.add('hidden');
+      tabRegister.classList.add('bg-white', 'shadow', 'text-teal-900');
+      tabLogin.classList.remove('bg-white', 'shadow', 'text-teal-900');
+    };
+
+    document.getElementById('btnLogin').onclick = async () => {
+      const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
+      const resp = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPassword').value,
+          turnstile_token: turnstileToken
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error);
+      if (data.user.role !== 'MEMBER') {
+        return alert('Akun Staf/Admin silakan login melalui Portal Admin (/admin-login.html).');
+      }
+      localStorage.setItem('wt_jwt', data.token);
+      localStorage.setItem('wt_user', JSON.stringify(data.user));
+      alert(`Selamat datang kembali, ${data.user.full_name}!`);
+      window.location.href = '/index.html';
+    };
+
+    document.getElementById('btnRegister').onclick = async () => {
+      const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
+      const password = document.getElementById('regPassword').value;
+      if (password.length < 6) return alert('Password minimal 6 digit/karakter.');
+      const resp = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: document.getElementById('regName').value,
+          username: document.getElementById('regUsername').value,
+          email: document.getElementById('regEmail').value,
+          phone_number: document.getElementById('regPhone').value,
+          password,
+          turnstile_token: turnstileToken
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error);
+      localStorage.setItem('wt_jwt', data.token);
+      localStorage.setItem('wt_user', JSON.stringify(data.user));
+      alert('Pendaftaran Member berhasil! Anda otomatis masuk.');
+      window.location.href = '/index.html';
+    };
+
+    document.getElementById('btnSendOtp').onclick = async () => {
+      const resp = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('otpEmail').value })
+      });
+      const data = await resp.json();
+      alert(data.message || data.error);
+    };
+
+    document.getElementById('btnReset').onclick = async () => {
+      const resp = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('otpEmail').value,
+          otp: document.getElementById('otpCode').value,
+          new_password: document.getElementById('newPass').value
+        })
+      });
+      const data = await resp.json();
+      alert(data.message || data.error);
+    };
+  </script>
+</body>
+</html>

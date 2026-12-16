@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Konfirmasi Pembayaran & QR Tiket</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 flex items-center justify-center min-h-screen p-4">
+  <div class="bg-white max-w-md w-full p-6 rounded-2xl shadow-md border text-center space-y-4">
+    <div class="text-left">
+      <a href="/index.html" class="text-xs text-teal-700 hover:underline font-semibold">← Kembali ke Beranda</a>
+    </div>
+
+    <!-- Konfirmasi Pembayaran Langsung (Tanpa QRIS) -->
+    <div id="paymentBox" class="space-y-4">
+      <h1 class="text-xl font-bold text-teal-900">Konfirmasi Pembayaran</h1>
+      <p id="orderInfo" class="text-sm text-slate-600">Memuat detail pesanan...</p>
+      <div class="bg-slate-50 border rounded-xl p-4 space-y-1">
+        <p class="text-xs text-slate-500">Total Tagihan</p>
+        <p id="amountText" class="text-2xl font-bold text-slate-900">-</p>
+      </div>
+      <button id="btnDirectPay" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow">
+        Bayar Sekarang
+      </button>
+    </div>
+
+    <!-- QR E-Tiket Instan (langsung muncul setelah klik Bayar Sekarang) -->
+    <div id="ticketSuccessBox" class="hidden space-y-4">
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+        Pembayaran Berhasil!
+      </div>
+      <h2 class="text-xl font-bold text-teal-900">QR E-Tiket Anda Siap</h2>
+      <p id="ticketCodeText" class="text-sm font-semibold text-slate-700"></p>
+      <img id="ticketQrImg" class="mx-auto w-56 h-56 border-2 border-teal-700 rounded-xl p-2 bg-white" alt="QR E-Tiket" />
+      <p class="text-xs text-slate-500">Tunjukkan QR Code ini kepada petugas scanner di gerbang wahana.</p>
+      <div class="flex flex-col gap-2 pt-2">
+        <a id="btnOpenTicket" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-sm font-semibold">
+          Buka Halaman E-Tiket & Kuota Wahana
+        </a>
+        <a id="btnDownloadPdf" target="_blank" class="hidden w-full py-2 border border-teal-700 text-teal-800 hover:bg-teal-50 rounded-lg text-sm font-semibold">
+          Unduh E-Tiket PDF
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE, formatRupiah } from './assets/js/app.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('order_id');
+    let currentOrder = null;
+
+    function showTicketQr(info) {
+      document.getElementById('paymentBox').classList.add('hidden');
+      document.getElementById('ticketSuccessBox').classList.remove('hidden');
+      document.getElementById('ticketCodeText').textContent = `Kode Tiket: ${info.ticket_code || '-'}`;
+      if (info.qr_image_url) {
+        document.getElementById('ticketQrImg').src = info.qr_image_url;
+      }
+      if (info.ticket_token) {
+        document.getElementById('btnOpenTicket').href = `/ticket.html?token=${encodeURIComponent(info.ticket_token)}`;
+      } else if (info.ticket_url) {
+        document.getElementById('btnOpenTicket').href = info.ticket_url;
+      }
+      if (info.pdf_storage_url) {
+        const pdfBtn = document.getElementById('btnDownloadPdf');
+        pdfBtn.href = info.pdf_storage_url;
+        pdfBtn.classList.remove('hidden');
+      }
+    }
+
+    async function loadOrder() {
+      const resp = await fetch(`${API_BASE}/payments/order/${encodeURIComponent(orderId)}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        document.getElementById('orderInfo').textContent = data.error;
+        return;
+      }
+      if (data.already_paid) {
+        showTicketQr(data);
+        return;
+      }
+      currentOrder = data;
+      document.getElementById('orderInfo').textContent = `Kode Pesanan: ${data.order_code} (${data.customer_name})`;
+      document.getElementById('amountText').textContent = formatRupiah(data.total_amount);
+      document.getElementById('btnDirectPay').classList.remove('hidden');
+    }
+
+    document.getElementById('btnDirectPay').onclick = async () => {
+      const btn = document.getElementById('btnDirectPay');
+      btn.disabled = true;
+      btn.textContent = 'Memproses Pembayaran & QR Tiket...';
+      try {
+        const resp = await fetch(`${API_BASE}/payments/webhook`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            order_id: currentOrder.order_code,
+            transaction_status: 'settlement',
+            gross_amount: currentOrder.total_amount
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || 'Gagal memproses pembayaran.');
+          btn.disabled = false;
+          btn.textContent = 'Bayar Sekarang';
+          return;
+        }
+        if (data.status === 'PAID') {
+          showTicketQr(data);
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan koneksi: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Bayar Sekarang';
+      }
+    };
+
+    loadOrder();
+  </script>
+</body>
+</html>

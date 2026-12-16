@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin & Laporan Terintegrasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 p-6">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-wrap justify-between items-center gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-teal-900">Dashboard Manajemen & Laporan</h1>
+        <p class="text-xs text-slate-500">Rekap Pengunjung, Keuangan, Kanal Penjualan & Kepadatan Wahana</p>
+      </div>
+      <div class="flex gap-4 text-sm items-center">
+        <a href="/scanner.html" class="px-3 py-1.5 bg-teal-700 text-white rounded-lg font-semibold hover:bg-teal-800">Portal Scanner</a>
+        <a href="/index.html" class="text-teal-700 underline">Beranda</a>
+        <a href="/admin-login.html" class="text-slate-600 underline">Login Admin</a>
+      </div>
+    </div>
+
+    <div id="kpiGrid" class="grid sm:grid-cols-2 md:grid-cols-4 gap-4"></div>
+
+    <!-- Grafik Pengunjung Harian / Mingguan / Bulanan / Tahunan -->
+    <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-bold text-slate-800">Grafik Jumlah Pengunjung</h2>
+          <p id="chartSubtitle" class="text-xs text-slate-500">Berdasarkan transaksi lunas (PAID)</p>
+        </div>
+        <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+          <button data-period="daily" class="period-btn px-3 py-1.5 rounded-md bg-white shadow text-teal-900">Harian</button>
+          <button data-period="weekly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Mingguan</button>
+          <button data-period="monthly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Bulanan</button>
+          <button data-period="yearly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Tahunan</button>
+        </div>
+      </div>
+      <div class="h-72 relative">
+        <canvas id="visitorsChart"></canvas>
+      </div>
+      <p id="emptyHint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
+        Belum ada transaksi berstatus PAID. Coba pesan tiket di Beranda lalu klik simulasi pembayaran QRIS agar grafik terisi otomatis.
+      </p>
+    </div>
+
+    <!-- Kanal Penjualan & Kepadatan Wahana -->
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-slate-800">Performa Kanal Penjualan</h2>
+        <div id="channelsList" class="space-y-2 text-sm"></div>
+      </div>
+      <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-slate-800">Kepadatan & Scan Wahana</h2>
+        <div id="trafficList" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, formatRupiah } from './assets/js/app.js';
+
+    let trends = { daily: [], weekly: [], monthly: [], yearly: [] };
+    let chartInstance = null;
+
+    const periodLabels = {
+      daily: 'Statistik Pengunjung Harian',
+      weekly: 'Statistik Pengunjung Mingguan',
+      monthly: 'Statistik Pengunjung Bulanan',
+      yearly: 'Statistik Pengunjung Tahunan'
+    };
+
+    function renderChart(period) {
+      const rows = trends[period] || [];
+      document.getElementById('chartSubtitle').textContent = periodLabels[period];
+      document.getElementById('emptyHint').classList.toggle('hidden', rows.length > 0);
+
+      const labels = rows.map(r => r.label);
+      const visitors = rows.map(r => r.visitors);
+
+      const ctx = document.getElementById('visitorsChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: period === 'daily' || period === 'weekly' ? 'line' : 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Jumlah Pengunjung (Pax)',
+            data: visitors,
+            backgroundColor: 'rgba(15, 118, 110, 0.25)',
+            borderColor: '#0f766e',
+            borderWidth: 2,
+            borderRadius: 6,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctxItem) => {
+                  const row = rows[ctxItem.dataIndex];
+                  return row ? `Pendapatan: ${formatRupiah(row.revenue)}` : '';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('bg-white', 'shadow', 'text-teal-900'));
+        btn.classList.add('bg-white', 'shadow', 'text-teal-900');
+        renderChart(btn.dataset.period);
+      });
+    });
+
+    async function loadSummary() {
+      const resp = await fetch(`${API_BASE}/reports/summary`, { headers: getAuthHeaders() });
+      const data = await resp.json();
+      if (!resp.ok) {
+        document.getElementById('channelsList').innerHTML = `<p class="text-rose-600">${data.error} (<a href="/admin-login.html" class="underline font-semibold">Login sebagai Admin/Loket di sini</a>)</p>`;
+        return;
+      }
+
+      const f = data.finance;
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Total Pengunjung</div><div class="text-2xl font-bold">${f.total_visitors}</div></div>
+        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Pendapatan Kotor</div><div class="text-xl font-bold">${formatRupiah(f.gross_revenue)}</div></div>
+        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Total Potongan Promo</div><div class="text-xl font-bold text-amber-700">${formatRupiah(f.total_discount)}</div></div>
+        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Pendapatan Bersih</div><div class="text-xl font-bold text-emerald-700">${formatRupiah(f.net_revenue)}</div></div>
+      `;
+
+      trends = data.visitor_trends || trends;
+      renderChart('daily');
+
+      document.getElementById('channelsList').innerHTML = data.channels.length
+        ? data.channels.map(c => `
+            <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
+              <span class="font-medium">${c.sales_channel} (${c.orders_count} order)</span>
+              <span class="font-bold text-teal-800">${formatRupiah(c.revenue)}</span>
+            </div>`).join('')
+        : '<p class="text-slate-400 text-xs">Belum ada transaksi kanal penjualan.</p>';
+
+      document.getElementById('trafficList').innerHTML = data.attraction_traffic.map(a => `
+        <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
+          <span>${a.attraction_name}</span>
+          <span class="font-bold text-slate-800">${a.scan_count} scan</span>
+        </div>`).join('');
+    }
+
+    loadSummary();
+  </script>
+</body>
+</html>

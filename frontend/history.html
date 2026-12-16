@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Pemesanan Tiket — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-teal-900 text-white px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+    <div>
+      <h1 class="text-xl font-bold">Riwayat Pemesanan Tiket</h1>
+      <p class="text-xs text-teal-200">Daftar pesanan & E-Tiket Anda (Member maupun Guest)</p>
+    </div>
+    <nav class="flex flex-wrap items-center gap-4 text-sm">
+      <a href="/index.html" class="hover:underline">Pesan Tiket</a>
+      <a href="/history.html" class="underline font-semibold">Riwayat Tiket</a>
+      <a id="navLoginMember" href="/auth.html" class="hover:underline">Login Member</a>
+      <a id="navPortalAdmin" href="/admin-login.html" class="hover:underline">Portal Admin</a>
+      <span id="navUserBadge" class="hidden px-2.5 py-1 bg-teal-800 rounded-full text-xs font-semibold"></span>
+      <button id="btnLogout" class="hidden px-2.5 py-1 bg-rose-700 hover:bg-rose-800 rounded text-xs font-semibold">Keluar</button>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-6 space-y-4">
+    <div id="historyList" class="space-y-3">
+      <p class="text-sm text-slate-500">Memuat riwayat pemesanan...</p>
+    </div>
+  </main>
+
+  <script type="module">
+    import { API_BASE, getSessionToken, getAuthHeaders, formatRupiah } from './assets/js/app.js';
+
+    async function loadHistory() {
+      const sessionToken = getSessionToken();
+      const resp = await fetch(`${API_BASE}/orders/history?session_token=${encodeURIComponent(sessionToken)}`, {
+        headers: getAuthHeaders()
+      });
+      const data = await resp.json();
+      const container = document.getElementById('historyList');
+
+      if (!resp.ok) {
+        container.innerHTML = `<p class="text-rose-600 text-sm">${data.error}</p>`;
+        return;
+      }
+      if (!data.orders || data.orders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-6 rounded-xl border text-center space-y-2">
+            <p class="text-slate-600 text-sm">Belum ada riwayat pemesanan di akun atau browser ini.</p>
+            <a href="/index.html" class="inline-block px-4 py-2 bg-teal-700 text-white rounded-lg text-sm font-semibold">Pesan Tiket Sekarang</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = data.orders.map(o => {
+        const isPaid = o.payment_status === 'PAID';
+        const badgeColor = isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+        const actionBtn = isPaid && o.ticket_token
+          ? `<a href="/ticket.html?token=${encodeURIComponent(o.ticket_token)}" class="px-3 py-1.5 bg-teal-700 text-white rounded-lg text-xs font-semibold">Buka E-Tiket</a>`
+          : `<a href="/payment.html?order_id=${o.id}" class="px-3 py-1.5 bg-amber-600 text-white rounded-lg text-xs font-semibold">Lanjutkan Bayar</a>`;
+        const pdfBtn = o.pdf_storage_url
+          ? `<a href="${o.pdf_storage_url}" target="_blank" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-teal-800">Unduh PDF</a>`
+          : '';
+
+        return `
+          <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-wrap justify-between items-center gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${o.order_code}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${badgeColor}">${o.payment_status}</span>
+                ${o.ticket_code ? `<span class="text-xs text-slate-500">(${o.ticket_code})</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-500">
+                Jenis: ${o.order_type} • Kunjungan: ${String(o.visit_date).slice(0, 10)} • ${o.quantity} pax
+              </div>
+              <div class="font-bold text-teal-800 text-sm">${formatRupiah(o.total_amount)}</div>
+            </div>
+            <div class="flex gap-2">
+              ${pdfBtn}
+              ${actionBtn}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    const rawUser = localStorage.getItem('wt_user');
+    if (rawUser && localStorage.getItem('wt_jwt')) {
+      try {
+        const u = JSON.parse(rawUser);
+        document.getElementById('navLoginMember').classList.add('hidden');
+        document.getElementById('navPortalAdmin').classList.add('hidden');
+        const b = document.getElementById('navUserBadge');
+        b.textContent = `Halo, ${u.full_name} (${u.role})`;
+        b.classList.remove('hidden');
+        const out = document.getElementById('btnLogout');
+        out.classList.remove('hidden');
+        out.onclick = () => { localStorage.removeItem('wt_jwt'); localStorage.removeItem('wt_user'); window.location.reload(); };
+      } catch {}
+    }
+    loadHistory();
+  </script>
+</body>
+</html>

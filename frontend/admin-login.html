@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Admin & Staf — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+  <div class="bg-white max-w-md w-full p-6 rounded-2xl shadow-xl space-y-5">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-100 text-teal-900">Portal Internal</span>
+        <h1 class="text-xl font-bold text-slate-900 mt-1">Login Admin & Staf</h1>
+        <p class="text-xs text-slate-500">Khusus Super Admin, Kasir Loket, & Petugas Scanner</p>
+      </div>
+      <a href="/index.html" class="text-xs text-teal-700 underline font-semibold">Beranda</a>
+    </div>
+
+    <div class="space-y-3">
+      <input id="staffEmail" type="text" placeholder="Email atau Username Staf/Admin" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="staffPassword" type="password" placeholder="Kata Sandi" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"></div>
+      <button id="btnStaffLogin" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-sm">
+        Masuk ke Portal Internal
+      </button>
+    </div>
+
+    <div class="border-t pt-3 text-center">
+      <a href="/auth.html" class="text-xs text-slate-500 hover:text-teal-800 underline">
+        ← Kembali ke Login / Daftar Member
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from './assets/js/app.js';
+
+    document.getElementById('btnStaffLogin').onclick = async () => {
+      const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value || '';
+      const resp = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('staffEmail').value,
+          password: document.getElementById('staffPassword').value,
+          turnstile_token: turnstileToken
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error);
+      if (data.user.role === 'MEMBER') {
+        return alert('Akun ini adalah akun Member. Silakan masuk melalui halaman Login Member (/auth.html).');
+      }
+      localStorage.setItem('wt_jwt', data.token);
+      localStorage.setItem('wt_user', JSON.stringify(data.user));
+      alert(`Login berhasil sebagai ${data.user.role}`);
+      window.location.href = data.user.role === 'SCANNER' ? '/scanner.html' : '/admin.html';
+    };
+  </script>
+</body>
+</html>

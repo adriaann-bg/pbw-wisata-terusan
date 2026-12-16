@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Petugas Scanner QR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-4">
+  <div class="max-w-md mx-auto space-y-4">
+    <div class="flex justify-between items-center">
+      <h1 class="text-lg font-bold">Portal Petugas Scanner</h1>
+      <a href="/index.html" class="text-xs text-teal-300 underline">Beranda</a>
+    </div>
+
+    <div class="bg-slate-800 p-4 rounded-xl space-y-2">
+      <label class="block text-xs text-slate-300">Pilih Pos Wahana Bertugas</label>
+      <select id="attractionSelect" class="w-full bg-slate-700 rounded-lg px-3 py-2 text-sm"></select>
+    </div>
+
+    <div id="reader" class="bg-black rounded-xl overflow-hidden"></div>
+    <div id="resultBanner" class="hidden p-4 rounded-xl text-center font-bold"></div>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders } from './assets/js/app.js';
+
+    async function loadAttractions() {
+      const resp = await fetch(`${API_BASE}/catalog`);
+      const data = await resp.json();
+      const sel = document.getElementById('attractionSelect');
+      sel.innerHTML = data.attractions.map(a => `<option value="${a.id}">${a.location_name} — ${a.name}</option>`).join('');
+    }
+
+    async function validateScan(decodedText) {
+      const attraction_id = document.getElementById('attractionSelect').value;
+      const resp = await fetch(`${API_BASE}/scanner/validate`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ qr_token: decodedText, attraction_id })
+      });
+      const data = await resp.json();
+      const banner = document.getElementById('resultBanner');
+      banner.classList.remove('hidden', 'bg-emerald-600', 'bg-rose-600');
+      if (resp.ok && data.valid) {
+        banner.classList.add('bg-emerald-600');
+        banner.textContent = `AKSES DITERIMA: ${data.customer_name} (${data.total_pax} pax)`;
+      } else {
+        banner.classList.add('bg-rose-600');
+        banner.textContent = `DITOLAK: ${data.reason || data.error}`;
+      }
+    }
+
+    loadAttractions();
+    const scanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
+    scanner.render((decodedText) => validateScan(decodedText));
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Tiket Digital Interaktif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-4">
+  <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-md border p-6 space-y-5">
+    <div class="flex justify-between items-center text-xs">
+      <a href="/index.html" class="text-teal-700 hover:underline font-semibold">← Kembali ke Beranda</a>
+      <span class="text-slate-400">E-Tiket Resmi</span>
+    </div>
+    <div class="text-center border-b pb-4">
+      <div id="ticketTypeBadge" class="inline-block mb-2 px-3 py-1 rounded-full text-xs font-bold"></div>
+      <h1 class="text-xl font-bold text-teal-900">E-Tiket Wisata Terusan</h1>
+      <p id="ticketMeta" class="text-sm text-slate-600 mt-1"></p>
+      <img id="qrImg" class="mx-auto mt-4 w-52 h-52 border rounded-lg hidden" alt="QR E-Tiket" />
+      <p class="text-xs text-slate-500 mt-2">Tunjukkan QR ini ke Petugas Scanner di gerbang wahana</p>
+      <a id="btnPdf" target="_blank" class="hidden inline-block mt-3 text-xs text-teal-700 underline font-semibold">
+        Unduh E-Tiket PDF
+      </a>
+    </div>
+
+    <div>
+      <h2 class="font-bold text-sm text-slate-700 mb-2">Status Kuota Wahana (Real-Time)</h2>
+      <div id="quotasList" class="space-y-2"></div>
+    </div>
+
+    <div class="border-t pt-4 space-y-3">
+      <h3 class="font-bold text-sm text-slate-700">Ajukan Re-schedule Tanggal</h3>
+      <div class="flex gap-2">
+        <input id="newDate" type="date" class="flex-1 border rounded-lg px-3 py-2 text-sm" />
+        <button id="btnReschedule" class="px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium">Ajukan via WA</button>
+      </div>
+      <a id="btnCs" target="_blank" class="block text-center w-full py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-semibold">
+        Chat Customer Care (WhatsApp)
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from './assets/js/app.js';
+
+    const token = new URLSearchParams(window.location.search).get('token');
+    let sseStarted = false;
+
+    async function loadTicket() {
+      const resp = await fetch(`${API_BASE}/tickets/view/${encodeURIComponent(token)}`);
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.error);
+
+      const t = data.ticket;
+      document.getElementById('ticketMeta').textContent = `${t.ticket_code} • ${t.customer_name} • ${String(t.active_visit_date).slice(0, 10)} (${t.ticket_status})`;
+      const badge = document.getElementById('ticketTypeBadge');
+      const isBundling = t.order_type === 'BUNDLING' || String(t.ticket_code).startsWith('BD-');
+      badge.textContent = isBundling ? 'TIKET BUNDLING (BD)' : 'TIKET CUSTOM (CT)';
+      badge.className = isBundling
+        ? 'inline-block mb-2 px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-900'
+        : 'inline-block mb-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900';
+
+      const qrImg = document.getElementById('qrImg');
+      qrImg.src = data.qr_image_url;
+      qrImg.classList.remove('hidden');
+
+      if (t.pdf_storage_url) {
+        const pdfLink = document.getElementById('btnPdf');
+        pdfLink.href = t.pdf_storage_url;
+        pdfLink.classList.remove('hidden');
+      }
+
+      document.getElementById('btnCs').href = data.whatsapp_cs_url;
+      renderQuotas(data.quotas);
+
+      if (!sseStarted) {
+        sseStarted = true;
+        const es = new EventSource(`${API_BASE}/tickets/stream/${encodeURIComponent(token)}`);
+        es.addEventListener('quota_updated', () => loadTicket());
+      }
+    }
+
+    function renderQuotas(quotas) {
+      document.getElementById('quotasList').innerHTML = quotas.map(q => {
+        const used = q.usage_status === 'SUDAH_DIGUNAKAN';
+        return `<div class="flex justify-between items-center p-3 rounded-lg border ${used ? 'bg-slate-100' : 'bg-teal-50'}">
+          <div>
+            <div class="font-semibold text-sm">${q.attraction_name}</div>
+            <div class="text-xs text-slate-500">${q.location_name} • ${q.total_pax} pax</div>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${used ? 'bg-slate-300 text-slate-700' : 'bg-emerald-200 text-emerald-900'}">
+            ${q.usage_status}
+          </span>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('btnReschedule').onclick = async () => {
+      const new_visit_date = document.getElementById('newDate').value;
+      const resp = await fetch(`${API_BASE}/tickets/${encodeURIComponent(token)}/reschedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_visit_date })
+      });
+      const data = await resp.json();
+      if (resp.ok) window.open(data.whatsapp_confirm_url, '_blank');
+      else alert(data.error);
+    };
+
+    loadTicket();
+  </script>
+</body>
+</html>
