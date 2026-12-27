@@ -3,6 +3,10 @@
 INSERT INTO users (full_name, email, password_hash, phone_number, role, assigned_counter)
 VALUES
   ('Super Admin Wisata', 'admin@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628111111111', 'SUPER_ADMIN', NULL),
+  ('Manajemen Operasional', 'manajemen@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628111111112', 'MANAJEMEN', NULL),
+  ('Staf Keuangan', 'keuangan@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628111111113', 'KEUANGAN', NULL),
+  ('Staf Marketing', 'marketing@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628111111114', 'MARKETING', NULL),
+  ('Customer Service Ticketing', 'cs@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628111111115', 'CS_TICKETING', 'CS Center Online'),
   ('Kasir Loket Utama', 'loket.utama@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628122222222', 'LOKET_UTAMA', 'Loket Pusat Gerbang A'),
   ('Kasir Sub-Loket Zoo', 'subloket.zoo@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628133333333', 'SUB_LOKET', 'Sub-Loket Batu Secret Zoo'),
   ('Petugas Scanner 1', 'scanner1@wisataterusan.id', '$2a$10$8K1p/a0dL1LXMIgoEDFrwOfMQ1zQ9x5U9kZ6E5vO8Y1Q7p4Z6mQ1W', '628144444444', 'SCANNER', 'Gate Wahana Utama'),

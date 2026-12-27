@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Cek Riwayat Pelanggan — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p id="historyContextTag" class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Data Pelanggan</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Cek Riwayat Pelanggan</h1>
+        </div>
+      </div>
+      <a
+        id="btnToMaster"
+        href="/admin/pengunjung/master"
+        class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 transition"
+      >
+        Master Data
+      </a>
+    </header>
+
+    <main class="p-4 md:p-6 max-w-5xl w-full mx-auto">
+      <div id="customerHistoryRoot"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      ALL_NON_SCANNER_ROLES,
+      requireStaffSession,
+      renderAdminSidebar,
+      getFromModuleParam,
+      MODULE_DEFS
+    } from '/assets/js/admin-sidebar.js';
+    import { mountCustomerHistory } from '/assets/js/modules/customer-history.js';
+
+    const user = requireStaffSession(ALL_NON_SCANNER_ROLES);
+    if (user) {
+      const fromModule = getFromModuleParam('pengunjung');
+      const sidebar = renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'pengunjung',
+        active: 'riwayat',
+        user
+      });
+
+      const activeMod = sidebar?.activeModule || fromModule;
+      if (activeMod && activeMod !== 'pengunjung' && MODULE_DEFS[activeMod]) {
+        document.getElementById('historyContextTag').textContent = `Dari ${MODULE_DEFS[activeMod].label}`;
+        document.getElementById('btnToMaster').href = `/admin/pengunjung/master?from=${encodeURIComponent(activeMod)}`;
+      }
+
+      if (user.role === 'KEUANGAN') {
+        document.getElementById('btnToMaster').classList.add('hidden');
+      }
+
+      mountCustomerHistory('#customerHistoryRoot', {
+        user,
+        from: activeMod || 'pengunjung'
+      });
+    }
+  </script>
+</body>
+</html>

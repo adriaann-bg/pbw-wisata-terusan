@@ -3,163 +3,314 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Admin & Laporan Terintegrasi</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>Portal Internal — Wisata Terusan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
-<body class="bg-slate-50 p-6">
-  <div class="max-w-6xl mx-auto space-y-6">
-    <div class="flex flex-wrap justify-between items-center gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-teal-900">Dashboard Manajemen & Laporan</h1>
-        <p class="text-xs text-slate-500">Rekap Pengunjung, Keuangan, Kanal Penjualan & Kepadatan Wahana</p>
-      </div>
-      <div class="flex gap-4 text-sm items-center">
-        <a href="/scanner.html" class="px-3 py-1.5 bg-teal-700 text-white rounded-lg font-semibold hover:bg-teal-800">Portal Scanner</a>
-        <a href="/index.html" class="text-teal-700 underline">Beranda</a>
-        <a href="/admin-login.html" class="text-slate-600 underline">Login Admin</a>
-      </div>
-    </div>
+<body class="bg-[#F0F9FF] text-slate-900 min-h-screen flex flex-col font-sans">
 
-    <div id="kpiGrid" class="grid sm:grid-cols-2 md:grid-cols-4 gap-4"></div>
-
-    <!-- Grafik Pengunjung Harian / Mingguan / Bulanan / Tahunan -->
-    <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
-      <div class="flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h2 class="font-bold text-slate-800">Grafik Jumlah Pengunjung</h2>
-          <p id="chartSubtitle" class="text-xs text-slate-500">Berdasarkan transaksi lunas (PAID)</p>
+  <!-- Header Responsif + Hamburger -->
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-3 flex justify-between items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-white text-[#46A302] flex items-center justify-center font-black text-base border-b-2 border-emerald-200 shrink-0">
+          WT
         </div>
-        <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-          <button data-period="daily" class="period-btn px-3 py-1.5 rounded-md bg-white shadow text-teal-900">Harian</button>
-          <button data-period="weekly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Mingguan</button>
-          <button data-period="monthly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Bulanan</button>
-          <button data-period="yearly" class="period-btn px-3 py-1.5 rounded-md text-slate-600">Tahunan</button>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide uppercase truncate">Wisata Terusan</h1>
+          <p id="portalUserBadge" class="text-[11px] font-bold text-emerald-50 truncate">Memverifikasi sesi...</p>
         </div>
       </div>
-      <div class="h-72 relative">
-        <canvas id="visitorsChart"></canvas>
-      </div>
-      <p id="emptyHint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-        Belum ada transaksi berstatus PAID. Coba pesan tiket di Beranda lalu klik simulasi pembayaran QRIS agar grafik terisi otomatis.
-      </p>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden sm:flex items-center gap-2 text-xs font-extrabold shrink-0">
+        <a
+          id="btnQuickScanner"
+          href="/scanner"
+          class="hidden px-3.5 py-2 rounded-xl bg-[#1CB0F6] hover:bg-[#1899D6] border-b-2 border-[#1279AB] text-white transition"
+        >
+          Buka Kamera Scanner ↗
+        </a>
+        <a
+          href="/"
+          class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition"
+        >
+          ← Beranda Pengunjung
+        </a>
+        <button
+          id="btnPortalLogout"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white transition"
+        >
+          Keluar
+        </button>
+      </nav>
+
+      <!-- Mobile Hamburger -->
+      <button
+        id="btnMobileMenu"
+        type="button"
+        aria-label="Buka menu"
+        aria-expanded="false"
+        class="sm:hidden p-2 rounded-xl bg-white/20 hover:bg-white/30 transition shrink-0"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
     </div>
 
-    <!-- Kanal Penjualan & Kepadatan Wahana -->
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
-        <h2 class="font-bold text-slate-800">Performa Kanal Penjualan</h2>
-        <div id="channelsList" class="space-y-2 text-sm"></div>
+    <!-- Mobile Dropdown -->
+    <nav id="mobileMenu" class="hidden sm:hidden px-4 pb-3 pt-1 border-t border-white/20 space-y-1.5 text-xs font-extrabold bg-[#4FB802]">
+      <a id="mBtnQuickScanner" href="/scanner" class="hidden block px-3 py-2 rounded-xl bg-[#1CB0F6] text-white">Buka Kamera Scanner ↗</a>
+      <a href="/" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white">← Beranda Pengunjung</a>
+      <button id="mBtnPortalLogout" type="button" class="w-full text-left px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white">Keluar</button>
+    </nav>
+  </header>
+
+  <!-- Main Bento Launcher Grid -->
+  <main class="max-w-7xl w-full mx-auto flex-1 px-4 sm:px-6 lg:px-10 py-8 md:py-12 space-y-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="space-y-2">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] uppercase tracking-widest font-extrabold">
+          Internal Operational Portal
+        </span>
+        <h2 class="text-3xl md:text-5xl font-black tracking-tight leading-tight text-slate-900">
+          Everything You Need,<br />
+          <span class="text-[#1CB0F6]">In One Place.</span>
+        </h2>
+        <p class="text-sm text-slate-600 font-medium max-w-2xl">
+          Pilih modul kerja di bawah ini. Setiap modul memiliki halaman dan navigasi sidebar tersendiri sesuai hak akses (RBAC) Anda.
+        </p>
       </div>
-      <div class="bg-white p-5 rounded-xl border shadow-sm space-y-3">
-        <h2 class="font-bold text-slate-800">Kepadatan & Scan Wahana</h2>
-        <div id="trafficList" class="space-y-2 text-sm"></div>
+      <div id="portalCounterBox" class="hidden bg-white border-2 border-slate-200 rounded-2xl px-4 py-3 text-xs space-y-0.5 shadow-sm">
+        <span class="text-slate-400 block text-[10px] uppercase tracking-wider font-extrabold">Pos / Counter Aktif</span>
+        <span id="portalCounterText" class="text-[#1279AB] font-black">-</span>
       </div>
     </div>
-  </div>
+
+    <div id="portalEmpty" class="hidden bg-white border-2 border-slate-200 rounded-3xl p-8 text-center space-y-2 shadow-sm">
+      <p class="text-base font-extrabold text-slate-900">Tidak ada modul tersedia untuk peran ini.</p>
+      <p class="text-xs text-slate-500">Hubungi Super Admin untuk memeriksa konfigurasi hak akses akun Anda.</p>
+    </div>
+
+    <div id="portalGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-5 border-t-2 border-slate-200/80 flex flex-wrap justify-between items-center text-[11px] text-slate-500 gap-2">
+    <span class="font-semibold">© 2026 Wisata Terusan — Sistem Ticketing Terintegrasi</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="portalEmailPill" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">-</span>
+      <span id="portalRolePill" class="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold">-</span>
+    </div>
+  </footer>
+
+  <script>
+    const btnMenu = document.getElementById('btnMobileMenu');
+    const mobileMenu = document.getElementById('mobileMenu');
+    btnMenu.onclick = () => {
+      const isHidden = mobileMenu.classList.toggle('hidden');
+      btnMenu.setAttribute('aria-expanded', String(!isHidden));
+    };
+  </script>
 
   <script type="module">
-    import { API_BASE, getAuthHeaders, formatRupiah } from './assets/js/app.js';
+    import { getStoredUser, clearAuthSession, escapeHtml, safeUrl } from '/assets/js/app.js';
 
-    let trends = { daily: [], weekly: [], monthly: [], yearly: [] };
-    let chartInstance = null;
+    const INTERNAL_ROLES = new Set([
+      'SUPER_ADMIN',
+      'MANAJEMEN',
+      'KEUANGAN',
+      'MARKETING',
+      'CS_TICKETING',
+      'LOKET_UTAMA',
+      'SUB_LOKET',
+      'SCANNER'
+    ]);
 
-    const periodLabels = {
-      daily: 'Statistik Pengunjung Harian',
-      weekly: 'Statistik Pengunjung Mingguan',
-      monthly: 'Statistik Pengunjung Bulanan',
-      yearly: 'Statistik Pengunjung Tahunan'
-    };
+    const PORTAL_MODULES = [
+      {
+        key: 'loket',
+        href: '/admin/loket/',
+        tag: 'LOKET & POS',
+        label: 'Loket & POS',
+        desc: 'Transaksi walk-in bundling/custom, cetak tiket & gelang, serta rekap setoran shift.',
+        theme: 'bg-[#58CC02] text-white border-2 border-[#46A302] border-b-4 hover:bg-[#4FB802]',
+        tagTheme: 'bg-white/25 text-white',
+        span: 'lg:col-span-2',
+        roles: ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET']
+      },
+      {
+        key: 'transaksi',
+        href: '/admin/transaksi/',
+        tag: 'TRANSAKSI',
+        label: 'Transaksi & Tiket',
+        desc: 'Daftar order WEB + POS, status bayar, pencarian kode tiket, dan kuota wahana.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-[#1CB0F6]',
+        tagTheme: 'bg-sky-100 text-[#1279AB]',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'CS_TICKETING', 'LOKET_UTAMA', 'SUB_LOKET']
+      },
+      {
+        key: 'pengunjung',
+        href: '/admin/pengunjung/',
+        tag: 'PENGUNJUNG',
+        label: 'Master Pengunjung',
+        desc: 'Basis data Member & Guest serta cek riwayat lengkap transaksi, tiket, jadwal, dan scan.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-[#1CB0F6]',
+        tagTheme: 'bg-cyan-100 text-cyan-800',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING', 'CS_TICKETING', 'LOKET_UTAMA', 'SUB_LOKET']
+      },
+      {
+        key: 'layanan',
+        href: '/admin/layanan/',
+        tag: 'LAYANAN CS',
+        label: 'Layanan & Re-schedule',
+        desc: 'Verifikasi pengajuan re-schedule, manual override hari H, dan log perubahan jadwal.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-[#F59E0B]',
+        tagTheme: 'bg-amber-100 text-amber-800',
+        span: '',
+        roles: ['SUPER_ADMIN', 'CS_TICKETING', 'LOKET_UTAMA']
+      },
+      {
+        key: 'keuangan',
+        href: '/admin/keuangan/',
+        tag: 'KEUANGAN',
+        label: 'Keuangan & Rekonsiliasi',
+        desc: 'Pendapatan kotor/bersih, perbandingan kanal WEB vs loket, dan rekonsiliasi setoran kasir.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-[#58CC02]',
+        tagTheme: 'bg-emerald-100 text-emerald-800',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'LOKET_UTAMA', 'SUB_LOKET']
+      },
+      {
+        key: 'laporan',
+        href: '/admin/laporan/',
+        tag: 'ANALITIK',
+        label: 'Laporan & Analitik',
+        desc: 'Tren kunjungan harian–tahunan, kepadatan wahana, no-show, dan performa promo.',
+        theme: 'bg-[#1CB0F6] text-white border-2 border-[#1279AB] border-b-4 hover:bg-[#1899D6]',
+        tagTheme: 'bg-white/25 text-white',
+        span: 'lg:col-span-2',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING']
+      },
+      {
+        key: 'master',
+        href: '/admin/master/',
+        tag: 'MASTER DATA',
+        label: 'Master Katalog',
+        desc: 'Kelola lokasi wisata, tarif wahana, paket bundling terusan, dan bulk import CSV.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-[#1CB0F6]',
+        tagTheme: 'bg-slate-100 text-slate-700',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING']
+      },
+      {
+        key: 'promo',
+        href: '/admin/promo/',
+        tag: 'MARKETING',
+        label: 'Promo & Marketing',
+        desc: 'Kelola kode voucher diskon, batas kuota, masa berlaku, dan import kode promo.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-fuchsia-400',
+        tagTheme: 'bg-fuchsia-100 text-fuchsia-800',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING']
+      },
+      {
+        key: 'gerbang',
+        href: '/admin/gerbang/',
+        tag: 'GERBANG',
+        label: 'Gerbang & Scanner',
+        desc: 'Monitoring scan masuk real-time, riwayat validasi QR gelang, dan pintasan kamera.',
+        theme: 'bg-[#FFFBEB] text-amber-950 border-2 border-amber-300 border-b-4 hover:border-[#F59E0B]',
+        tagTheme: 'bg-amber-200 text-amber-900',
+        span: '',
+        roles: ['SUPER_ADMIN', 'MANAJEMEN', 'SCANNER']
+      },
+      {
+        key: 'sistem',
+        href: '/admin/sistem/',
+        tag: 'SISTEM & RBAC',
+        label: 'Sistem & RBAC',
+        desc: 'Manajemen akun staf murni email, pengaturan role & pos, import staf, dan audit import.',
+        theme: 'bg-white text-slate-900 border-2 border-slate-200 border-b-4 hover:border-rose-400',
+        tagTheme: 'bg-rose-100 text-rose-800',
+        span: '',
+        roles: ['SUPER_ADMIN']
+      }
+    ];
 
-    function renderChart(period) {
-      const rows = trends[period] || [];
-      document.getElementById('chartSubtitle').textContent = periodLabels[period];
-      document.getElementById('emptyHint').classList.toggle('hidden', rows.length > 0);
+    function initPortal() {
+      const user = getStoredUser();
 
-      const labels = rows.map(r => r.label);
-      const visitors = rows.map(r => r.visitors);
-
-      const ctx = document.getElementById('visitorsChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-
-      chartInstance = new Chart(ctx, {
-        type: period === 'daily' || period === 'weekly' ? 'line' : 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Jumlah Pengunjung (Pax)',
-            data: visitors,
-            backgroundColor: 'rgba(15, 118, 110, 0.25)',
-            borderColor: '#0f766e',
-            borderWidth: 2,
-            borderRadius: 6,
-            fill: true,
-            tension: 0.3
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { beginAtZero: true, ticks: { precision: 0 } }
-          },
-          plugins: {
-            tooltip: {
-              callbacks: {
-                afterLabel: (ctxItem) => {
-                  const row = rows[ctxItem.dataIndex];
-                  return row ? `Pendapatan: ${formatRupiah(row.revenue)}` : '';
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    document.querySelectorAll('.period-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('bg-white', 'shadow', 'text-teal-900'));
-        btn.classList.add('bg-white', 'shadow', 'text-teal-900');
-        renderChart(btn.dataset.period);
-      });
-    });
-
-    async function loadSummary() {
-      const resp = await fetch(`${API_BASE}/reports/summary`, { headers: getAuthHeaders() });
-      const data = await resp.json();
-      if (!resp.ok) {
-        document.getElementById('channelsList').innerHTML = `<p class="text-rose-600">${data.error} (<a href="/admin-login.html" class="underline font-semibold">Login sebagai Admin/Loket di sini</a>)</p>`;
+      if (!user || !INTERNAL_ROLES.has(user.role)) {
+        clearAuthSession();
+        window.location.replace('/admin-login');
         return;
       }
 
-      const f = data.finance;
-      document.getElementById('kpiGrid').innerHTML = `
-        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Total Pengunjung</div><div class="text-2xl font-bold">${f.total_visitors}</div></div>
-        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Pendapatan Kotor</div><div class="text-xl font-bold">${formatRupiah(f.gross_revenue)}</div></div>
-        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Total Potongan Promo</div><div class="text-xl font-bold text-amber-700">${formatRupiah(f.total_discount)}</div></div>
-        <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Pendapatan Bersih</div><div class="text-xl font-bold text-emerald-700">${formatRupiah(f.net_revenue)}</div></div>
-      `;
+      if (user.role === 'SCANNER') {
+        window.location.replace('/scanner');
+        return;
+      }
 
-      trends = data.visitor_trends || trends;
-      renderChart('daily');
+      document.getElementById('portalUserBadge').textContent = `${user.full_name || 'Staf'} • ${user.role}`;
+      document.getElementById('portalEmailPill').textContent = user.email || '-';
+      document.getElementById('portalRolePill').textContent = `Role: ${user.role}`;
 
-      document.getElementById('channelsList').innerHTML = data.channels.length
-        ? data.channels.map(c => `
-            <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
-              <span class="font-medium">${c.sales_channel} (${c.orders_count} order)</span>
-              <span class="font-bold text-teal-800">${formatRupiah(c.revenue)}</span>
-            </div>`).join('')
-        : '<p class="text-slate-400 text-xs">Belum ada transaksi kanal penjualan.</p>';
+      if (user.assigned_counter) {
+        document.getElementById('portalCounterBox').classList.remove('hidden');
+        document.getElementById('portalCounterText').textContent = user.assigned_counter;
+      }
 
-      document.getElementById('trafficList').innerHTML = data.attraction_traffic.map(a => `
-        <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
-          <span>${a.attraction_name}</span>
-          <span class="font-bold text-slate-800">${a.scan_count} scan</span>
-        </div>`).join('');
+      if (user.role === 'SUPER_ADMIN') {
+        document.getElementById('btnQuickScanner').classList.remove('hidden');
+        document.getElementById('mBtnQuickScanner').classList.remove('hidden');
+      }
+
+      const doLogout = () => {
+        clearAuthSession();
+        window.location.href = '/admin-login';
+      };
+      document.getElementById('btnPortalLogout').addEventListener('click', doLogout);
+      document.getElementById('mBtnPortalLogout').addEventListener('click', doLogout);
+
+      const allowed = PORTAL_MODULES.filter((m) => m.roles.includes(user.role));
+      const grid = document.getElementById('portalGrid');
+
+      if (allowed.length === 0) {
+        document.getElementById('portalEmpty').classList.remove('hidden');
+        return;
+      }
+
+      grid.innerHTML = allowed
+        .map(
+          (m) => `
+            <a
+              href="${escapeHtml(safeUrl(m.href, '/admin'))}"
+              class="p-5 rounded-3xl transition duration-200 transform hover:-translate-y-0.5 block shadow-sm ${m.theme} ${m.span}"
+            >
+              <div class="flex flex-col justify-between h-full min-h-[156px]">
+                <div class="flex justify-between items-start gap-2">
+                  <span class="text-[10px] font-extrabold tracking-widest uppercase px-2.5 py-1 rounded-full ${m.tagTheme}">
+                    ${escapeHtml(m.tag)}
+                  </span>
+                  <span class="text-lg font-black opacity-70" aria-hidden="true">→</span>
+                </div>
+                <div class="mt-6">
+                  <h3 class="text-xl font-black tracking-tight">${escapeHtml(m.label)}</h3>
+                  <p class="text-xs opacity-85 mt-1 leading-relaxed font-medium">${escapeHtml(m.desc)}</p>
+                </div>
+              </div>
+            </a>
+          `
+        )
+        .join('');
     }
 
-    loadSummary();
+    initPortal();
   </script>
 </body>
 </html>

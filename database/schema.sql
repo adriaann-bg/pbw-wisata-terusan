@@ -162,6 +162,25 @@ CREATE TABLE IF NOT EXISTS ticket_attraction_quotas (
   UNIQUE(ticket_id, attraction_id)
 );
 
+CREATE TABLE IF NOT EXISTS ticket_units (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  ticket_id UUID NOT NULL REFERENCES digital_tickets(id) ON DELETE CASCADE,
+  unit_number INT NOT NULL,
+  unit_code VARCHAR(60) UNIQUE NOT NULL,
+  holder_name VARCHAR(150) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(ticket_id, unit_number)
+);
+
+CREATE TABLE IF NOT EXISTS unit_attraction_usages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  unit_id UUID NOT NULL REFERENCES ticket_units(id) ON DELETE CASCADE,
+  attraction_id UUID NOT NULL REFERENCES attractions(id) ON DELETE CASCADE,
+  usage_status usage_status_enum NOT NULL DEFAULT 'BELUM_DIGUNAKAN',
+  scanned_at TIMESTAMPTZ,
+  UNIQUE(unit_id, attraction_id)
+);
+
 CREATE TABLE IF NOT EXISTS reschedule_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   ticket_id UUID NOT NULL REFERENCES digital_tickets(id) ON DELETE CASCADE,
@@ -175,6 +194,7 @@ CREATE TABLE IF NOT EXISTS reschedule_requests (
 CREATE TABLE IF NOT EXISTS scan_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   ticket_id UUID REFERENCES digital_tickets(id) ON DELETE SET NULL,
+  unit_id UUID REFERENCES ticket_units(id) ON DELETE SET NULL,
   attraction_id UUID NOT NULL REFERENCES attractions(id) ON DELETE CASCADE,
   location_id UUID NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
   scanner_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -199,4 +219,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_session ON orders(session_token);
 CREATE INDEX IF NOT EXISTS idx_orders_qris_ref ON orders(qris_reference_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_token_hash ON digital_tickets(token_hash);
 CREATE INDEX IF NOT EXISTS idx_quotas_ticket ON ticket_attraction_quotas(ticket_id);
+CREATE INDEX IF NOT EXISTS idx_ticket_units_ticket ON ticket_units(ticket_id);
+CREATE INDEX IF NOT EXISTS idx_ticket_units_code ON ticket_units(unit_code);
+CREATE INDEX IF NOT EXISTS idx_unit_usages_unit ON unit_attraction_usages(unit_id);
 CREATE INDEX IF NOT EXISTS idx_scan_logs_scanned_at ON scan_logs(scanned_at);

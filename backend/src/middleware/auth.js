@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-jwt-secret-change-in-prod';
+import { getJwtSecret } from '../config/env.js';
 
 export function authenticateJwt(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -9,7 +8,7 @@ export function authenticateJwt(req, res, next) {
   }
   const token = authHeader.slice(7);
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     return next();
   } catch {
     return res.status(401).json({ error: 'Token tidak valid atau sudah kedaluwarsa.' });
@@ -20,7 +19,7 @@ export function optionalJwt(req, _res, next) {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     try {
-      req.user = jwt.verify(authHeader.slice(7), JWT_SECRET);
+      req.user = jwt.verify(authHeader.slice(7), getJwtSecret(), { algorithms: ['HS256'] });
     } catch {
       req.user = null;
     }

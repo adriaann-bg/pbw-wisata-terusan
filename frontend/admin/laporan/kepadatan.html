@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Kepadatan Wahana — Laporan & Analitik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Laporan & Analitik</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Kepadatan Wahana & Jam Puncak</h1>
+        </div>
+      </div>
+      <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 transition">
+        Ekspor CSV
+      </button>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-3">
+        <form id="filterForm" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal Scan</label>
+            <input id="dateFrom" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label for="dateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="dateTo" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Terapkan
+          </button>
+        </form>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-range="today" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Hari Ini</button>
+          <button type="button" data-range="7" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">7 Hari</button>
+          <button type="button" data-range="30" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">30 Hari</button>
+          <button type="button" data-range="all" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Semua</button>
+        </div>
+      </section>
+
+      <!-- KPI -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Total Scan Sukses</p>
+          <p id="statSuccess" class="text-xl md:text-2xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Masuk tervalidasi</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-700">Total Scan Ditolak</p>
+          <p id="statRejected" class="text-xl md:text-2xl font-black text-rose-600 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Duplikat / salah jadwal / invalid</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-700">Jam Puncak (WIB)</p>
+          <p id="statPeakHour" class="text-xl md:text-2xl font-black text-cyan-800 mt-2">-</p>
+          <p id="statPeakHourVal" class="text-[11px] text-slate-500 mt-1">0 scan</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Wahana Terpadat</p>
+          <p id="statTopAttr" class="text-sm md:text-base font-black text-slate-900 mt-2 truncate">-</p>
+          <p id="statTopAttrVal" class="text-[11px] text-slate-500 mt-1">0 scan</p>
+        </article>
+      </section>
+
+      <!-- Jam Puncak & Lokasi -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Distribusi Kedatangan per Jam (WIB)</h2>
+            <p class="text-[11px] text-slate-500">Berdasarkan log scan berstatus SUCCESS.</p>
+          </div>
+          <div id="hoursChart" class="h-48 flex items-end gap-1 overflow-x-auto pt-4 pb-2 border-b border-slate-200">
+            <p class="text-xs text-slate-400 m-auto">Memuat...</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Ringkasan per Lokasi</h2>
+          </div>
+          <div id="locationList" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabel Wahana -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Peringkat Kepadatan Wahana</h2>
+          <input id="searchInput" type="search" placeholder="Cari wahana atau lokasi..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-56" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">#</th>
+                <th class="px-4 py-3 font-bold">Wahana</th>
+                <th class="px-4 py-3 font-bold">Lokasi</th>
+                <th class="px-4 py-3 font-bold text-right">Scan Sukses</th>
+                <th class="px-4 py-3 font-bold text-right">Ditolak</th>
+                <th class="px-4 py-3 font-bold text-right">Tiket Unik</th>
+                <th class="px-4 py-3 font-bold text-right">Rasio Tolak</th>
+              </tr>
+            </thead>
+            <tbody id="attrTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN'];
+
+    function neutralizeCsvCell(value) {
+      const s = String(value ?? '');
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'laporan',
+        active: 'kepadatan',
+        user
+      });
+
+      const today = getTodayWib();
+      const dateFromEl = document.getElementById('dateFrom');
+      const dateToEl = document.getElementById('dateTo');
+      const searchEl = document.getElementById('searchInput');
+      dateFromEl.value = addDays(today, -6);
+      dateToEl.value = today;
+
+      let state = { attractions: [], locations: [], hours: [] };
+
+      function showAlert(msg) {
+        const el = document.getElementById('alertBox');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function renderTable() {
+        const q = searchEl.value.trim().toLowerCase();
+        const filtered = q
+          ? state.attractions.filter((a) =>
+              String(a.attraction_name || '').toLowerCase().includes(q) ||
+              String(a.location_name || '').toLowerCase().includes(q)
+            )
+          : state.attractions;
+
+        document.getElementById('attrTbody').innerHTML = filtered.length
+          ? filtered.map((a, i) => {
+              const ok = Number(a.success_scans || 0);
+              const rej = Number(a.rejected_scans || 0);
+              const tot = ok + rej;
+              const rejPct = tot > 0 ? ((rej / tot) * 100).toFixed(1) : '0.0';
+              return `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="px-4 py-3 text-slate-400 font-bold">${i + 1}</td>
+                  <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(a.attraction_name)}</td>
+                  <td class="px-4 py-3 text-slate-600">${escapeHtml(a.location_name)}</td>
+                  <td class="px-4 py-3 text-right font-bold text-emerald-700">${ok.toLocaleString('id-ID')}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-rose-600">${rej.toLocaleString('id-ID')}</td>
+                  <td class="px-4 py-3 text-right">${Number(a.unique_tickets || 0).toLocaleString('id-ID')}</td>
+                  <td class="px-4 py-3 text-right">${rejPct}%</td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada wahana yang sesuai.</td></tr>';
+      }
+
+      async function loadData() {
+        showAlert('');
+        const df = dateFromEl.value;
+        const dt = dateToEl.value;
+        if (df && dt && df > dt) {
+          showAlert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+          return;
+        }
+        const qs = new URLSearchParams();
+        if (df) qs.set('date_from', df);
+        if (dt) qs.set('date_to', dt);
+
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/reports/crowding${qs.toString() ? `?${qs.toString()}` : ''}`,
+            { headers: getAuthHeaders() }
+          );
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || `Gagal memuat data kepadatan (HTTP ${resp.status}).`);
+            return;
+          }
+
+          state.locations = Array.isArray(data.by_location) ? data.by_location : [];
+          state.attractions = Array.isArray(data.by_attraction) ? data.by_attraction : [];
+          state.hours = Array.isArray(data.peak_hours) ? data.peak_hours : [];
+
+          const totalOk = state.attractions.reduce((acc, a) => acc + Number(a.success_scans || 0), 0);
+          const totalRej = state.attractions.reduce((acc, a) => acc + Number(a.rejected_scans || 0), 0);
+          document.getElementById('statSuccess').textContent = totalOk.toLocaleString('id-ID');
+          document.getElementById('statRejected').textContent = totalRej.toLocaleString('id-ID');
+
+          let peakH = null;
+          for (const h of state.hours) {
+            if (!peakH || Number(h.success_scans || 0) > Number(peakH.success_scans || 0)) peakH = h;
+          }
+          document.getElementById('statPeakHour').textContent = peakH
+            ? `${String(peakH.hour_wib).padStart(2, '0')}:00 WIB`
+            : '-';
+          document.getElementById('statPeakHourVal').textContent = peakH
+            ? `${Number(peakH.success_scans || 0).toLocaleString('id-ID')} scan`
+            : '0 scan';
+
+          const topAttr = state.attractions[0];
+          document.getElementById('statTopAttr').textContent = topAttr ? topAttr.attraction_name : '-';
+          document.getElementById('statTopAttrVal').textContent = topAttr
+            ? `${Number(topAttr.success_scans || 0).toLocaleString('id-ID')} scan (${topAttr.location_name})`
+            : '0 scan';
+
+          // Grafik 24 jam (atau rentang yang ada)
+          const hourMap = new Map(state.hours.map((h) => [Number(h.hour_wib), Number(h.success_scans || 0)]));
+          const maxH = Math.max(1, ...Array.from(hourMap.values()));
+          const startH = state.hours.length ? Math.min(7, ...Array.from(hourMap.keys())) : 7;
+          const endH = state.hours.length ? Math.max(18, ...Array.from(hourMap.keys())) : 18;
+          const hourSlots = [];
+          for (let i = startH; i <= endH; i += 1) {
+            hourSlots.push({ h: i, count: hourMap.get(i) || 0 });
+          }
+
+          document.getElementById('hoursChart').innerHTML = hourSlots.map((slot) => {
+            const pct = slot.count > 0 ? Math.max(8, Math.round((slot.count / maxH) * 100)) : 2;
+            const cls = slot.count > 0 ? 'bg-cyan-600 hover:bg-cyan-500' : 'bg-slate-200';
+            return `
+              <div class="flex flex-col items-center justify-end h-full min-w-[22px] flex-1" title="${String(slot.h).padStart(2, '0')}:00 WIB — ${slot.count} scan">
+                ${slot.count > 0 ? `<span class="text-[9px] font-bold text-slate-600 mb-0.5">${slot.count}</span>` : ''}
+                <div class="w-full max-w-[30px] rounded-t-md ${cls} transition" style="height:${pct}%"></div>
+                <span class="text-[9px] text-slate-500 mt-1">${String(slot.h).padStart(2, '0')}</span>
+              </div>
+            `;
+          }).join('');
+
+          const maxLoc = Math.max(1, ...state.locations.map((l) => Number(l.total_success_scans || 0)));
+          document.getElementById('locationList').innerHTML = state.locations.length
+            ? state.locations.map((l) => {
+                const sc = Number(l.total_success_scans || 0);
+                const pct = Math.round((sc / maxLoc) * 100);
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900 truncate">${escapeHtml(l.location_name)}</span>
+                      <span class="font-black text-teal-800 shrink-0">${sc.toLocaleString('id-ID')}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500">${escapeHtml(l.city || '-')} • ${Number(l.unique_tickets || 0)} tiket unik</p>
+                    <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full bg-teal-600" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+            : '<p class="text-slate-400">Belum ada scan masuk.</p>';
+
+          renderTable();
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+        }
+      }
+
+      searchEl.addEventListener('input', renderTable);
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadData();
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          const now = getTodayWib();
+          if (r === 'all') {
+            dateFromEl.value = '';
+            dateToEl.value = '';
+          } else if (r === 'today') {
+            dateFromEl.value = now;
+            dateToEl.value = now;
+          } else {
+            dateFromEl.value = addDays(now, -(Number(r) - 1));
+            dateToEl.value = now;
+          }
+          loadData();
+        });
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (!state.attractions.length) {
+          showAlert('Tidak ada data wahana untuk diekspor.');
+          return;
+        }
+        const lines = [
+          'wahana,lokasi,success_scans,rejected_scans,unique_tickets',
+          ...state.attractions.map((a) => [
+            a.attraction_name, a.location_name, Number(a.success_scans || 0),
+            Number(a.rejected_scans || 0), Number(a.unique_tickets || 0)
+          ].map(neutralizeCsvCell).join(','))
+        ];
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `kepadatan-wahana-${dateFromEl.value || 'semua'}-${dateToEl.value || getTodayWib()}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

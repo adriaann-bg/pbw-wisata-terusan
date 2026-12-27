@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Lokasi Wisata — Master Katalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Master Katalog</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Lokasi Wisata</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">Muat Ulang</button>
+        <button id="btnAdd" type="button" class="hidden px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Tambah Lokasi</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <input id="searchInput" type="search" placeholder="Cari nama lokasi, slug, atau alamat..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-80 focus:outline-none focus:border-teal-600" />
+        <span id="countBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 lokasi</span>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Nama Lokasi</th>
+                <th class="px-4 py-3 font-bold">Slug</th>
+                <th class="px-4 py-3 font-bold">Alamat</th>
+                <th class="px-4 py-3 font-bold text-center">Wahana</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat data lokasi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Form -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">Tambah Lokasi</h2>
+        <button id="modalClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <form id="locationForm" class="p-5 space-y-3 text-xs">
+        <input id="locId" type="hidden" />
+        <div>
+          <label for="locName" class="block font-bold text-slate-700 mb-1">Nama Lokasi <span class="text-rose-600">*</span></label>
+          <input id="locName" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="locSlug" class="block font-bold text-slate-700 mb-1">Slug (opsional)</label>
+          <input id="locSlug" type="text" placeholder="Otomatis dari nama jika dikosongkan" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="locAddress" class="block font-bold text-slate-700 mb-1">Alamat <span class="text-rose-600">*</span></label>
+          <textarea id="locAddress" rows="2" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600"></textarea>
+        </div>
+        <div>
+          <label for="locDesc" class="block font-bold text-slate-700 mb-1">Deskripsi</label>
+          <textarea id="locDesc" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600"></textarea>
+        </div>
+        <label class="flex items-center gap-2 pt-1 font-bold text-slate-700">
+          <input id="locActive" type="checkbox" checked class="rounded border-slate-300" />
+          Lokasi Aktif
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold">Batal</button>
+          <button id="btnSave" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'master', active: 'lokasi', user });
+      const canWrite = user.role === 'SUPER_ADMIN';
+      if (canWrite) document.getElementById('btnAdd').classList.remove('hidden');
+
+      let items = [];
+      let currentPage = 1;
+      const alertBox = document.getElementById('alertBox');
+      const modal = document.getElementById('modal');
+      const searchInput = document.getElementById('searchInput');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      function showAlert(msg, type = 'error') {
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+        alertBox.textContent = msg;
+      }
+
+      function openModal(item = null) {
+        document.getElementById('modalTitle').textContent = item ? 'Edit Lokasi Wisata' : 'Tambah Lokasi Wisata';
+        document.getElementById('locId').value = item?.id ?? '';
+        document.getElementById('locName').value = item?.name ?? '';
+        document.getElementById('locSlug').value = item?.slug ?? '';
+        document.getElementById('locAddress').value = item?.address ?? '';
+        document.getElementById('locDesc').value = item?.description ?? '';
+        document.getElementById('locActive').checked = item ? item.is_active !== false : true;
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? items.filter((x) =>
+              String(x.name || '').toLowerCase().includes(q) ||
+              String(x.slug || '').toLowerCase().includes(q) ||
+              String(x.address || '').toLowerCase().includes(q)
+            )
+          : items;
+        document.getElementById('countBadge').textContent = `${filtered.length} lokasi`;
+
+        const tbody = document.getElementById('tableBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data lokasi.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? filtered.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${filtered.length} lokasi (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((x) => {
+          const active = x.is_active !== false;
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(x.name)}</td>
+              <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${escapeHtml(x.slug || '-')}</td>
+              <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${escapeHtml(x.address || '-')}</td>
+              <td class="px-4 py-3 text-center font-bold text-slate-700">${Number(x.attractions_count || 0)}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                  ${active ? 'AKTIF' : 'NONAKTIF'}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                ${canWrite ? `
+                  <button type="button" data-toggle="${escapeHtml(x.id)}" class="px-2.5 py-1 rounded-lg border ${active ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} font-bold text-[11px]">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  <button type="button" data-edit="${escapeHtml(x.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">Edit</button>
+                  <button type="button" data-del="${escapeHtml(x.id)}" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                ` : '<span class="text-[11px] text-slate-400">Read-only</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        showAlert('');
+        try {
+          const res = await fetch(`${API_BASE}/admin/locations`, { headers: getAuthHeaders() });
+          if (res.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat lokasi.');
+          items = Array.isArray(data.locations) ? data.locations : (Array.isArray(data) ? data : []);
+          renderTable();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      document.getElementById('tableBody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = items.find((x) => String(x.id) === String(editBtn.dataset.edit));
+          if (item) openModal(item);
+          return;
+        }
+        const toggleBtn = e.target.closest('[data-toggle]');
+        if (toggleBtn) {
+          const item = items.find((x) => String(x.id) === String(toggleBtn.dataset.toggle));
+          if (!item) return;
+          const nextActive = item.is_active === false;
+          if (!confirm(`Yakin ingin ${nextActive ? 'mengaktifkan' : 'menonaktifkan'} lokasi "${item.name}"?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/locations/${encodeURIComponent(item.id)}`, {
+              method: 'PUT',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                name: item.name,
+                slug: item.slug || '',
+                address: item.address || '',
+                description: item.description || null,
+                is_active: nextActive
+              })
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal mengubah status lokasi.');
+            showAlert(`Status lokasi "${item.name}" diubah menjadi ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`, 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          const item = items.find((x) => String(x.id) === String(delBtn.dataset.del));
+          if (!confirm(`Yakin ingin menonaktifkan lokasi wisata "${item?.name || ''}"?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/locations/${encodeURIComponent(delBtn.dataset.del)}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders()
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal menghapus lokasi.');
+            showAlert('Lokasi berhasil dinonaktifkan.', 'ok');
+            loadData();
+          } catch {
+            showAlert('Gagal menghubungi server.');
+          }
+        }
+      });
+
+      document.getElementById('locationForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('locId').value;
+        const payload = {
+          name: document.getElementById('locName').value.trim(),
+          slug: document.getElementById('locSlug').value.trim() || undefined,
+          address: document.getElementById('locAddress').value.trim(),
+          description: document.getElementById('locDesc').value.trim() || null,
+          is_active: document.getElementById('locActive').checked
+        };
+        if (!confirm(id ? `Simpan perubahan pada lokasi "${payload.name}"?` : `Tambahkan lokasi baru "${payload.name}"?`)) return;
+
+        const btnSave = document.getElementById('btnSave');
+        btnSave.disabled = true;
+        try {
+          const url = id ? `${API_BASE}/admin/locations/${encodeURIComponent(id)}` : `${API_BASE}/admin/locations`;
+          const res = await fetch(url, {
+            method: id ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showAlert(data.error || 'Gagal menyimpan lokasi.');
+          closeModal();
+          showAlert(id ? 'Lokasi diperbarui.' : 'Lokasi ditambahkan.', 'ok');
+          loadData();
+        } catch {
+          showAlert('Gagal menghubungi server.');
+        } finally {
+          btnSave.disabled = false;
+        }
+      });
+
+      document.getElementById('btnAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('btnRefresh').addEventListener('click', loadData);
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('btnCancel').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+      searchInput.addEventListener('input', () => { currentPage = 1; renderTable(); });
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+      loadData();
+    }
+  </script>
+</body>
+</html>

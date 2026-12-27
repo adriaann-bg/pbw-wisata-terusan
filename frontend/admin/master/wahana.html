@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Wahana &amp; Tarif — Master Katalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Master Katalog</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Wahana &amp; Tarif</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">Muat Ulang</button>
+        <button id="btnAdd" type="button" class="hidden px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Tambah Wahana</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <input id="searchInput" type="search" placeholder="Cari wahana..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-56 focus:outline-none focus:border-teal-600" />
+          <select id="locationFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600">
+            <option value="">Semua Lokasi</option>
+          </select>
+        </div>
+        <span id="countBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 wahana</span>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Nama Wahana</th>
+                <th class="px-4 py-3 font-bold">Lokasi</th>
+                <th class="px-4 py-3 font-bold text-right">Tarif Satuan</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Memuat data wahana...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">Tambah Wahana</h2>
+        <button id="modalClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <form id="attrForm" class="p-5 space-y-3 text-xs">
+        <input id="attrId" type="hidden" />
+        <div>
+          <label for="attrLocation" class="block font-bold text-slate-700 mb-1">Lokasi Wisata <span class="text-rose-600">*</span></label>
+          <select id="attrLocation" required class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-teal-600"></select>
+        </div>
+        <div>
+          <label for="attrName" class="block font-bold text-slate-700 mb-1">Nama Wahana <span class="text-rose-600">*</span></label>
+          <input id="attrName" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="attrPrice" class="block font-bold text-slate-700 mb-1">Tarif Satuan <span class="text-rose-600">*</span></label>
+          <div class="flex items-stretch rounded-xl border border-slate-300 overflow-hidden focus-within:border-teal-600">
+            <span class="px-3 py-2 bg-slate-100 border-r border-slate-300 text-slate-600 font-bold select-none flex items-center">Rp</span>
+            <input id="attrPrice" type="text" inputmode="numeric" required placeholder="50.000" class="w-full px-3 py-2 focus:outline-none font-semibold" />
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1">Ketik angka nominal, titik ribuan otomatis.</p>
+        </div>
+        <label class="flex items-center gap-2 pt-1 font-bold text-slate-700">
+          <input id="attrActive" type="checkbox" checked class="rounded border-slate-300" />
+          Wahana Aktif
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold">Batal</button>
+          <button id="btnSave" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatRupiah } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'master', active: 'wahana', user });
+      const canWrite = user.role === 'SUPER_ADMIN';
+      if (canWrite) document.getElementById('btnAdd').classList.remove('hidden');
+
+      let locations = [];
+      let items = [];
+      let currentPage = 1;
+      const alertBox = document.getElementById('alertBox');
+      const modal = document.getElementById('modal');
+      const searchInput = document.getElementById('searchInput');
+      const locationFilter = document.getElementById('locationFilter');
+      const attrPriceEl = document.getElementById('attrPrice');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      function onlyDigits(str) { return String(str ?? '').replace(/\D+/g, ''); }
+      function fmtThousands(v) { const d = onlyDigits(v); return d ? Number(d).toLocaleString('id-ID') : ''; }
+
+      attrPriceEl.addEventListener('input', () => {
+        attrPriceEl.value = fmtThousands(attrPriceEl.value);
+      });
+
+      function showAlert(msg, type = 'error') {
+        if (!msg) { alertBox.classList.add('hidden'); return; }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+        alertBox.textContent = msg;
+      }
+
+      function populateLocationSelects() {
+        const opts = locations.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`).join('');
+        locationFilter.innerHTML = `<option value="">Semua Lokasi</option>${opts}`;
+        document.getElementById('attrLocation').innerHTML = opts || '<option value="">Belum ada lokasi</option>';
+      }
+
+      function openModal(item = null) {
+        document.getElementById('modalTitle').textContent = item ? 'Edit Wahana' : 'Tambah Wahana';
+        document.getElementById('attrId').value = item?.id ?? '';
+        document.getElementById('attrLocation').value = item?.location_id ?? (locations[0]?.id ?? '');
+        document.getElementById('attrName').value = item?.name ?? '';
+        attrPriceEl.value = fmtThousands(Math.round(Number(item?.base_price ?? item?.price ?? 0)));
+        document.getElementById('attrActive').checked = item ? item.is_active !== false : true;
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() { modal.classList.add('hidden'); }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const locId = locationFilter.value;
+        const filtered = items.filter((a) => {
+          if (locId && String(a.location_id) !== String(locId)) return false;
+          if (q && !String(a.name || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        document.getElementById('countBadge').textContent = `${filtered.length} wahana`;
+        const tbody = document.getElementById('tableBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Tidak ada data wahana.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? filtered.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${filtered.length} wahana (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((a) => {
+          const locName = a.location_name || locations.find((l) => String(l.id) === String(a.location_id))?.name || '-';
+          const active = a.is_active !== false;
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(a.name)}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(locName)}</td>
+              <td class="px-4 py-3 text-right font-bold text-teal-800 whitespace-nowrap">${formatRupiah(a.base_price ?? a.price ?? 0)}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${active ? 'AKTIF' : 'NONAKTIF'}</span>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                ${canWrite ? `
+                  <button type="button" data-toggle="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg border ${active ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} font-bold text-[11px]">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  <button type="button" data-edit="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">Edit</button>
+                  <button type="button" data-del="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                ` : '<span class="text-[11px] text-slate-400">Read-only</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        showAlert('');
+        try {
+          const [locRes, attrRes] = await Promise.all([
+            fetch(`${API_BASE}/admin/locations`, { headers: getAuthHeaders() }),
+            fetch(`${API_BASE}/admin/attractions`, { headers: getAuthHeaders() })
+          ]);
+          if (locRes.status === 401 || attrRes.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const locData = await locRes.json().catch(() => ({}));
+          const attrData = await attrRes.json().catch(() => ({}));
+          if (!attrRes.ok) throw new Error(attrData.error || 'Gagal memuat wahana.');
+          locations = Array.isArray(locData.locations) ? locData.locations : (Array.isArray(locData) ? locData : []);
+          items = Array.isArray(attrData.attractions) ? attrData.attractions : (Array.isArray(attrData) ? attrData : []);
+          populateLocationSelects();
+          renderTable();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      document.getElementById('tableBody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = items.find((x) => String(x.id) === String(editBtn.dataset.edit));
+          if (item) openModal(item);
+          return;
+        }
+        const toggleBtn = e.target.closest('[data-toggle]');
+        if (toggleBtn) {
+          const item = items.find((x) => String(x.id) === String(toggleBtn.dataset.toggle));
+          if (!item) return;
+          const nextActive = item.is_active === false;
+          if (!confirm(`Yakin ingin ${nextActive ? 'mengaktifkan' : 'menonaktifkan'} wahana "${item.name}"?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/attractions/${encodeURIComponent(item.id)}`, {
+              method: 'PUT',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                location_id: String(item.location_id),
+                name: item.name,
+                base_price: Number(item.base_price ?? item.price ?? 0),
+                is_active: nextActive
+              })
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal mengubah status wahana.');
+            showAlert(`Status wahana "${item.name}" diubah menjadi ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`, 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          const item = items.find((x) => String(x.id) === String(delBtn.dataset.del));
+          if (!confirm(`Yakin ingin menonaktifkan wahana "${item?.name || ''}"?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/attractions/${encodeURIComponent(delBtn.dataset.del)}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders()
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal menghapus wahana.');
+            showAlert('Wahana berhasil dinonaktifkan.', 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+        }
+      });
+
+      document.getElementById('attrForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('attrId').value;
+        const priceVal = Number(onlyDigits(attrPriceEl.value) || 0);
+        const locationId = String(document.getElementById('attrLocation').value || '').trim();
+        if (!locationId) return showAlert('Pilih lokasi wisata terlebih dahulu.');
+
+        const payload = {
+          location_id: locationId,
+          name: document.getElementById('attrName').value.trim(),
+          base_price: priceVal,
+          is_active: document.getElementById('attrActive').checked
+        };
+        if (!confirm(id ? `Simpan perubahan pada wahana "${payload.name}"?` : `Tambahkan wahana baru "${payload.name}"?`)) return;
+
+        const btnSave = document.getElementById('btnSave');
+        btnSave.disabled = true;
+        try {
+          const url = id ? `${API_BASE}/admin/attractions/${encodeURIComponent(id)}` : `${API_BASE}/admin/attractions`;
+          const res = await fetch(url, {
+            method: id ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showAlert(data.error || 'Gagal menyimpan wahana.');
+          closeModal();
+          showAlert(id ? 'Wahana diperbarui.' : 'Wahana ditambahkan.', 'ok');
+          loadData();
+        } catch { showAlert('Gagal menghubungi server.'); }
+        finally { btnSave.disabled = false; }
+      });
+
+      document.getElementById('btnAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('btnRefresh').addEventListener('click', loadData);
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('btnCancel').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+      searchInput.addEventListener('input', () => { currentPage = 1; renderTable(); });
+      locationFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+      loadData();
+    }
+  </script>
+</body>
+</html>

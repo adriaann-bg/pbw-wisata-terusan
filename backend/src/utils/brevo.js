@@ -1,3 +1,6 @@
+import { getBrevoConfig } from '../config/env.js';
+import { maskEmail } from './security.js';
+
 export async function sendBrevoEmail({
   toEmail,
   toName,
@@ -7,16 +10,19 @@ export async function sendBrevoEmail({
   attachmentName = null,
   scheduledAt = null
 }) {
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey || apiKey.includes('xxxx')) {
-    console.log(`[BREVO MOCK] To: ${toEmail} | Subject: ${subject} | Scheduled: ${scheduledAt || 'immediate'}`);
+  const config = getBrevoConfig();
+
+  if (!config.isConfigured) {
+    console.log(
+      `[BREVO MOCK] To: ${maskEmail(toEmail)} | Subject: ${subject} | Scheduled: ${scheduledAt || 'immediate'}`
+    );
     return { mocked: true, messageId: `mock-${Date.now()}` };
   }
 
   const payload = {
     sender: {
-      name: process.env.BREVO_SENDER_NAME || 'Wisata Terusan Terpadu',
-      email: process.env.BREVO_SENDER_EMAIL || 'tiket@wisataterusan.id'
+      name: config.senderName,
+      email: config.senderEmail
     },
     to: [{ email: toEmail, name: toName || toEmail }],
     subject,
@@ -33,16 +39,23 @@ export async function sendBrevoEmail({
   const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
-      'accept': 'application/json',
+      accept: 'application/json',
       'content-type': 'application/json',
-      'api-key': apiKey
+      'api-key': config.apiKey
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000)
   });
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`Brevo API error (${resp.status}): ${errText}`);
+    console.error(`[BREVO ERROR ${resp.status}]`, errText.slice(0, 300));
+    throw new Error(`Gagal mengirim email melalui layanan Brevo (HTTP ${resp.status}).`);
   }
-  return resp.json();
+
+  const data = await resp.json();
+  console.log(
+    `[BREVO SENT] To: ${maskEmail(toEmail)} | Subject: ${subject} | MessageId: ${data?.messageId || '-'} | Scheduled: ${scheduledAt || 'immediate'}`
+  );
+  return data;
 }

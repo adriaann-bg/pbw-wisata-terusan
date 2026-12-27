@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cek Status &amp; Riwayat Tiket — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#F0F9FF] text-slate-800 min-h-screen font-sans">
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <a href="/index.html" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-2xl bg-white text-[#46A302] font-black text-sm flex items-center justify-center border-b-2 border-emerald-200">
+          WT
+        </span>
+        <div>
+          <p class="font-extrabold text-sm md:text-base leading-tight">Wisata Terusan</p>
+          <p class="text-[10px] font-bold text-emerald-50 uppercase tracking-wider">Lacak Tiket Digital</p>
+        </div>
+      </a>
+      <nav class="flex flex-wrap gap-2 text-xs font-extrabold">
+        <a href="/index.html" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Pesan Tiket</a>
+        <a href="/history.html" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Riwayat</a>
+        <a href="/cek-tiket.html" class="px-3 py-1.5 rounded-xl bg-white text-[#46A302] border-b-2 border-emerald-200">Cek Tiket</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <section class="bg-white border-2 border-slate-200 rounded-3xl p-6 shadow-md text-center space-y-3">
+      <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+        Lacak Tiket Digital • Real-Time
+      </span>
+      <h1 class="text-2xl font-black text-slate-900">Cek Pemakaian &amp; Sisa Wahana</h1>
+      <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
+        Masukkan Kode Gelang (<code class="font-mono font-bold text-slate-700">BD-...-U01</code>) untuk cek sisa tiket pribadi, atau Kode Tiket Master (<code class="font-mono font-bold text-slate-700">BD-...</code>) / Order (<code class="font-mono font-bold text-slate-700">ORD-...</code>).
+      </p>
+      <form id="trackForm" class="flex flex-col sm:flex-row gap-2.5 max-w-xl mx-auto pt-2">
+        <input id="trackInput" type="text" placeholder="Contoh: BD-788760-488-U01" class="flex-1 border-2 border-slate-200 rounded-2xl px-4 py-3 text-sm font-mono font-bold uppercase focus:outline-none focus:border-[#1CB0F6] transition" />
+        <button type="submit" class="px-6 py-3 rounded-2xl bg-[#1CB0F6] hover:bg-[#1899D6] text-white font-extrabold text-sm border-b-4 border-[#1279AB] active:border-b-2 transition">
+          Lacak Tiket
+        </button>
+      </form>
+      <p id="trackError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border-2 border-rose-200 rounded-xl px-4 py-2.5 max-w-xl mx-auto"></p>
+    </section>
+
+    <section id="resultSection" class="hidden space-y-5">
+      <div class="bg-[#FFFBEB] border-2 border-amber-300 rounded-3xl p-5 shadow-sm grid sm:grid-cols-4 gap-4">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 block">Kode Tiket</span>
+          <strong id="rTicketCode" class="font-mono text-sm text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 block">Pemilik</span>
+          <strong id="rVisitor" class="text-sm text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 block">Tanggal Kunjungan</span>
+          <strong id="rDate" class="text-sm text-slate-900">-</strong>
+        </div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 block">Status Tiket</span>
+          <span id="rStatus" class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#58CC02] text-white">-</span>
+        </div>
+      </div>
+
+      <!-- Banner Isolasi Unit Gelang -->
+      <div id="scopeBanner" class="hidden bg-sky-50 border-2 border-[#1CB0F6] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="scopeBannerText" class="font-extrabold text-[#1279AB]"></span>
+        <button id="btnToggleScope" type="button" class="px-3 py-1 rounded-xl bg-white border border-sky-300 text-[#1279AB] font-extrabold hover:bg-sky-100 transition">
+          Tampilkan Semua Peserta (1 Sesi)
+        </button>
+      </div>
+
+      <!-- 2 Kolom: Sisa vs Sudah Digunakan (terisolasi per unit jika kode gelang dicari) -->
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+          <h2 class="font-extrabold text-[#46A302] flex items-center justify-between text-sm">
+            <span id="titleRemaining">Sisa Belum Digunakan</span>
+            <span id="countRemaining" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black">0</span>
+          </h2>
+          <div id="listRemaining" class="space-y-2 text-sm"></div>
+        </div>
+
+        <div class="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+          <h2 class="font-extrabold text-slate-700 flex items-center justify-between text-sm">
+            <span id="titleUsed">Sudah Digunakan</span>
+            <span id="countUsed" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-black">0</span>
+          </h2>
+          <div id="listUsed" class="space-y-2 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Status Kuota Per Peserta / Gelang -->
+      <div id="unitsCard" class="hidden bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-extrabold text-slate-900 text-sm">Status Kuota per Peserta / Gelang</h2>
+          <span id="matchedUnitHint" class="hidden text-[11px] font-extrabold text-[#1279AB] bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full"></span>
+        </div>
+        <div id="unitsWrap" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+        <h2 class="font-extrabold text-slate-900 text-sm">Riwayat Perjalanan / Scan (Timeline)</h2>
+        <div id="timelineWrap" class="border-l-4 border-[#1CB0F6] pl-4 space-y-4 ml-2"></div>
+      </div>
+
+      <div id="addonsCard" class="hidden bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-2">
+        <h2 class="font-extrabold text-slate-900 text-sm">Riwayat Tambahan Wahana (Add-On di Lokasi)</h2>
+        <div id="addonsList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.API_BASE || '/api';
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtTime = (iso) => iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+
+    function annotateSessions(attractions) {
+      const totals = new Map();
+      for (const a of attractions || []) {
+        totals.set(a.attraction_name, (totals.get(a.attraction_name) || 0) + 1);
+      }
+      const seen = new Map();
+      return (attractions || []).map((a) => {
+        const idx = (seen.get(a.attraction_name) || 0) + 1;
+        seen.set(a.attraction_name, idx);
+        return { ...a, session_num: idx, session_total: totals.get(a.attraction_name) || 1 };
+      });
+    }
+
+    let lastData = null;
+    let showAllUnits = false;
+
+    function renderQuotaLists(data) {
+      const units = Array.isArray(data.units) ? data.units : [];
+      const matchedUnit = units.find((u) => u.is_matched || (data.summary.matched_unit_code && u.unit_code === data.summary.matched_unit_code));
+
+      const scopeBanner = document.getElementById('scopeBanner');
+      const scopeText = document.getElementById('scopeBannerText');
+      const btnToggleScope = document.getElementById('btnToggleScope');
+
+      if (matchedUnit && !showAllUnits) {
+        scopeBanner.classList.remove('hidden');
+        scopeText.textContent = `Menampilkan status khusus gelang ${matchedUnit.unit_code} — ${matchedUnit.holder_name}`;
+        btnToggleScope.textContent = 'Tampilkan Semua Peserta (1 Sesi)';
+
+        const annotated = annotateSessions(matchedUnit.attractions);
+        const remItems = annotated.filter((a) => a.usage_status !== 'SUDAH_DIGUNAKAN');
+        const usedItems = annotated.filter((a) => a.usage_status === 'SUDAH_DIGUNAKAN');
+
+        document.getElementById('titleRemaining').textContent = `Sisa Belum Digunakan (${matchedUnit.unit_code})`;
+        document.getElementById('titleUsed').textContent = `Sudah Digunakan (${matchedUnit.unit_code})`;
+
+        document.getElementById('countRemaining').textContent = remItems.length;
+        document.getElementById('listRemaining').innerHTML = remItems.length
+          ? remItems.map((a) => `
+              <div class="border-2 border-emerald-200 rounded-2xl p-3 flex justify-between items-center bg-emerald-50/50">
+                <div>
+                  <div class="font-bold text-slate-900 text-xs">${esc(a.attraction_name)}${a.session_total > 1 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-[#1279AB] text-[9px] font-extrabold">Sesi #${a.session_num}</span>` : ''}${a.is_addon ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">ADD-ON</span>' : ''}</div>
+                  <div class="text-[11px] text-slate-500">${esc(a.location_name)}</div>
+                </div>
+                <span class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">Belum Dipakai</span>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-slate-400">Semua wahana pada gelang ini sudah digunakan.</p>';
+
+        document.getElementById('countUsed').textContent = usedItems.length;
+        document.getElementById('listUsed').innerHTML = usedItems.length
+          ? usedItems.map((a) => `
+              <div class="border-2 border-slate-200 rounded-2xl p-3 flex justify-between items-center bg-slate-50">
+                <div>
+                  <div class="font-bold text-slate-800 text-xs">${esc(a.attraction_name)}${a.session_total > 1 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-[#1279AB] text-[9px] font-extrabold">Sesi #${a.session_num}</span>` : ''}${a.is_addon ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">ADD-ON</span>' : ''}</div>
+                  <div class="text-[11px] text-slate-500">${esc(a.location_name)}${a.scanned_at ? ` • Scan: ${fmtTime(a.scanned_at)}` : ''}</div>
+                </div>
+                <span class="text-[11px] font-extrabold text-slate-700 bg-slate-200 px-2.5 py-1 rounded-full">Sudah Dipakai</span>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-slate-400">Belum ada wahana yang di-scan pada gelang ini.</p>';
+      } else {
+        if (matchedUnit) {
+          scopeBanner.classList.remove('hidden');
+          scopeText.textContent = 'Menampilkan rekap gabungan seluruh peserta dalam 1 sesi pembelian.';
+          btnToggleScope.textContent = `Fokus ke ${matchedUnit.unit_code}`;
+        } else {
+          scopeBanner.classList.add('hidden');
+        }
+
+        document.getElementById('titleRemaining').textContent = 'Sisa Belum Digunakan (Rekap 1 Sesi)';
+        document.getElementById('titleUsed').textContent = 'Sudah Digunakan (Rekap 1 Sesi)';
+
+        document.getElementById('countRemaining').textContent = data.remaining.length;
+        document.getElementById('listRemaining').innerHTML = data.remaining.length
+          ? data.remaining.map((q) => `
+              <div class="border-2 border-emerald-200 rounded-2xl p-3 flex justify-between items-center bg-emerald-50/50">
+                <div>
+                  <div class="font-bold text-slate-900 text-xs">${esc(q.attraction_name)}</div>
+                  <div class="text-[11px] text-slate-500">${esc(q.location_name)}</div>
+                </div>
+                <span class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">Sisa ${q.remaining_pax} pax</span>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-slate-400">Semua wahana pada tiket ini sudah digunakan.</p>';
+
+        document.getElementById('countUsed').textContent = data.used.length;
+        document.getElementById('listUsed').innerHTML = data.used.length
+          ? data.used.map((q) => `
+              <div class="border-2 border-slate-200 rounded-2xl p-3 flex justify-between items-center bg-slate-50">
+                <div>
+                  <div class="font-bold text-slate-800 text-xs">${esc(q.attraction_name)}</div>
+                  <div class="text-[11px] text-slate-500">${esc(q.location_name)} • Scan terakhir: ${fmtTime(q.last_scanned_at)}</div>
+                </div>
+                <span class="text-[11px] font-extrabold text-slate-700 bg-slate-200 px-2.5 py-1 rounded-full">${q.used_pax}/${q.total_pax} pax</span>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-slate-400">Belum ada wahana yang di-scan.</p>';
+      }
+    }
+
+    document.getElementById('btnToggleScope').addEventListener('click', () => {
+      if (!lastData) return;
+      showAllUnits = !showAllUnits;
+      renderQuotaLists(lastData);
+    });
+
+    async function runTrack(code) {
+      const errEl = document.getElementById('trackError');
+      const sec = document.getElementById('resultSection');
+      errEl.classList.add('hidden');
+      try {
+        const res = await fetch(`${API_BASE}/tickets/track?code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Tiket tidak ditemukan.');
+
+        lastData = data;
+        showAllUnits = false;
+
+        const s = data.summary;
+        document.getElementById('rTicketCode').textContent = s.ticket_code;
+        document.getElementById('rVisitor').textContent = s.visitor_name;
+        document.getElementById('rDate').textContent = s.active_visit_date;
+        document.getElementById('rStatus').textContent = s.ticket_status;
+
+        renderQuotaLists(data);
+
+        const unitsCard = document.getElementById('unitsCard');
+        const matchedHint = document.getElementById('matchedUnitHint');
+        const units = Array.isArray(data.units) ? data.units : [];
+        if (units.length) {
+          if (s.matched_unit_code) {
+            matchedHint.textContent = `Menyoroti gelang: ${s.matched_unit_code}`;
+            matchedHint.classList.remove('hidden');
+          } else {
+            matchedHint.classList.add('hidden');
+          }
+          document.getElementById('unitsWrap').innerHTML = units.map((u) => {
+            const borderCls = u.is_matched ? 'border-[#1CB0F6] bg-sky-50/70 ring-2 ring-sky-200' : 'border-slate-200 bg-slate-50/60';
+            const attrRows = annotateSessions(u.attractions).map((a) => {
+              const used = a.usage_status === 'SUDAH_DIGUNAKAN';
+              const badge = used ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800';
+              const sessionTag = a.session_total > 1
+                ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-[#1279AB] text-[9px] font-extrabold">Sesi #${a.session_num}</span>`
+                : '';
+              return `
+                <div class="flex justify-between items-center gap-2 text-[11px] py-1 border-b last:border-b-0 border-slate-200/70">
+                  <div class="min-w-0">
+                    <div class="truncate">
+                      <span class="font-bold text-slate-800">${esc(a.attraction_name)}</span>
+                      ${sessionTag}
+                      ${a.is_addon ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">ADD-ON</span>' : ''}
+                    </div>
+                    ${used && a.scanned_at ? `<div class="text-[10px] text-slate-400">Scan: ${fmtTime(a.scanned_at)}</div>` : ''}
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full font-extrabold ${badge}">${esc(a.usage_status)}</span>
+                </div>
+              `;
+            }).join('');
+            return `
+              <div class="border-2 ${borderCls} rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-black text-slate-900">Peserta #${Number(u.unit_number)} • ${esc(u.holder_name)}</div>
+                    <div class="text-[11px] font-mono font-bold text-slate-500">${esc(u.unit_code)}</div>
+                  </div>
+                  ${u.is_matched ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#1CB0F6] text-white">Cocok</span>' : ''}
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
+                  ${attrRows || '<p class="text-[11px] text-slate-400">Belum ada akses wahana.</p>'}
+                </div>
+              </div>
+            `;
+          }).join('');
+          unitsCard.classList.remove('hidden');
+        } else {
+          unitsCard.classList.add('hidden');
+        }
+
+        const matchedUnitCode = s.matched_unit_code;
+        const timelineItems = matchedUnitCode
+          ? (data.timeline || []).filter((t) => !t.unit_code || t.unit_code === matchedUnitCode)
+          : (data.timeline || []);
+
+        document.getElementById('timelineWrap').innerHTML = timelineItems.length
+          ? timelineItems.map((t) => `
+              <div class="relative">
+                <span class="absolute -left-[24px] top-1 w-3.5 h-3.5 rounded-full bg-[#1CB0F6] ring-4 ring-white"></span>
+                <div class="text-xs font-extrabold text-slate-900">Masuk: ${esc(t.attraction_name)}</div>
+                <div class="text-[11px] text-slate-500">${esc(t.location_name)} • ${fmtTime(t.scanned_at)}${t.unit_code ? ' • Gelang ' + esc(t.unit_code) : ''}</div>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-slate-400">Belum ada riwayat scan gerbang.</p>';
+
+        const addonsCard = document.getElementById('addonsCard');
+        if (data.addons && data.addons.length) {
+          document.getElementById('addonsList').innerHTML = data.addons.map((a) => `
+            <div class="border-2 border-slate-200 rounded-xl p-2.5 bg-slate-50 flex flex-wrap justify-between gap-2">
+              <div><strong class="font-mono">${esc(a.order_code)}</strong> • ${esc((a.items || []).join(', '))}</div>
+              <span class="text-slate-500">${fmtTime(a.created_at)}</span>
+            </div>
+          `).join('');
+          addonsCard.classList.remove('hidden');
+        } else {
+          addonsCard.classList.add('hidden');
+        }
+
+        sec.classList.remove('hidden');
+      } catch (err) {
+        sec.classList.add('hidden');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('trackForm').onsubmit = (e) => {
+      e.preventDefault();
+      const code = document.getElementById('trackInput').value.trim();
+      if (code) runTrack(code);
+    };
+
+    const urlCode = new URLSearchParams(window.location.search).get('code');
+    if (urlCode) {
+      document.getElementById('trackInput').value = urlCode;
+      runTrack(urlCode);
+    }
+  </script>
+</body>
+</html>

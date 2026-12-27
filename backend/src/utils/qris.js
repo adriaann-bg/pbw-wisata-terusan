@@ -1,10 +1,7 @@
 import crypto from 'crypto';
 import QRCode from 'qrcode';
+import { isSimulatedPaymentAllowed } from '../config/env.js';
 
-/**
- * Integrasi QRIS Sandbox. Jika kredensial Midtrans/Gateway belum diisi,
- * menghasilkan payload QRIS simulasi yang siap diuji lewat endpoint webhook.
- */
 export async function createQrisCharge({ orderCode, grossAmount, customerName, customerEmail }) {
   const serverKey = process.env.QRIS_SANDBOX_SERVER_KEY;
   const baseUrl = process.env.QRIS_SANDBOX_BASE_URL || 'https://api.sandbox.midtrans.com/v2';
@@ -14,9 +11,9 @@ export async function createQrisCharge({ orderCode, grossAmount, customerName, c
     const resp = await fetch(`${baseUrl}/charge`, {
       method: 'POST',
       headers: {
-        'Authorization': `Basic ${auth}`,
+        Authorization: `Basic ${auth}`,
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        Accept: 'application/json'
       },
       body: JSON.stringify({
         payment_type: 'qris',
@@ -28,11 +25,12 @@ export async function createQrisCharge({ orderCode, grossAmount, customerName, c
           first_name: customerName,
           email: customerEmail
         }
-      })
+      }),
+      signal: AbortSignal.timeout(10000)
     });
     const data = await resp.json();
     if (!resp.ok) {
-      throw new Error(data.status_message || 'Gagal membuat tagihan QRIS Sandbox');
+      throw new Error(data.status_message || 'Gagal membuat tagihan QRIS Sandbox.');
     }
     const qrAction = data.actions?.find((a) => a.name === 'generate-qr-code');
     return {
@@ -42,17 +40,36 @@ export async function createQrisCharge({ orderCode, grossAmount, customerName, c
     };
   }
 
-  // Fallback simulasi sandbox lokal untuk pengujian end-to-end
+  if (!isSimulatedPaymentAllowed()) {
+    throw new Error('Gateway QRIS belum dikonfigurasi.');
+  }
+
   const referenceId = `QRIS-SB-${orderCode}`;
   const qrString = `00020101021226580014ID.WISATATERUSAN.SANDBOX0215${referenceId}5406${Math.round(grossAmount)}5802ID5914WISATA TERUSAN6304`;
   const qrImageDataUrl = await QRCode.toDataURL(qrString);
   return { referenceId, qrString, qrImageDataUrl, simulated: true };
 }
 
+// Fail-closed: wajib ada secret valid & signature_key cocok (constant-time)
 export function verifyWebhookSignature({ orderCode, statusCode, grossAmount, signatureKey }) {
-  const secret = process.env.QRIS_WEBHOOK_SECRET || process.env.QRIS_SANDBOX_SERVER_KEY || '';
-  if (!secret || secret.includes('xxxx') || !signatureKey) return true; // Sandbox dev mode
-  const raw = `${orderCode}${statusCode}${grossAmount}${secret}`;
+  const secret = String(process.env.QRIS_WEBHOOK_SECRET || process.env.QRIS_SANDBOX_SERVER_KEY || '').trim();
+  if (
+    !secret ||
+    secret.includes('xxxx') ||
+    secret.includes('ganti_dengan_') ||
+    typeof signatureKey !== 'string' ||
+    !signatureKey.trim() ||
+    grossAmount === undefined ||
+    grossAmount === null
+  ) {
+    return false;
+  }
+
+  const raw = `${String(orderCode || '')}${String(statusCode || '')}${String(grossAmount)}${secret}`;
   const expected = crypto.createHash('sha512').update(raw).digest('hex');
-  return expected === signatureKey;
+  const provided = signatureKey.trim().toLowerCase();
+  const expBuf = Buffer.from(expected, 'utf8');
+  const provBuf = Buffer.from(provided, 'utf8');
+  if (expBuf.length !== provBuf.length) return false;
+  return crypto.timingSafeEqual(expBuf, provBuf);
 }

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>No-Show & Re-schedule — Laporan & Analitik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Laporan & Analitik</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">No-Show & Re-schedule</h1>
+        </div>
+      </div>
+      <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 transition">
+        Ekspor CSV
+      </button>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-3">
+        <form id="filterForm" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+            <input id="dateFrom" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label for="dateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="dateTo" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Terapkan
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="todayWibBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">WIB: -</span>
+          <button type="button" data-range="30" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">30 Hari</button>
+          <button type="button" data-range="90" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">90 Hari</button>
+          <button type="button" data-range="all" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Semua</button>
+        </div>
+      </section>
+
+      <!-- KPI -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Tiket No-Show</p>
+          <p id="statTickets" class="text-xl md:text-2xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">PAID lewat tanggal & belum dipakai</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Pengunjung Hangus (Pax)</p>
+          <p id="statVisitors" class="text-xl md:text-2xl font-black text-amber-700 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Total pax tidak hadir</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Nilai Tiket No-Show</p>
+          <p id="statRevenue" class="text-xl md:text-2xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Pendapatan tetap diterima</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-700">Total Re-schedule</p>
+          <p id="statRsTotal" class="text-xl md:text-2xl font-black text-cyan-800 mt-2">-</p>
+          <div id="rsStatsBadges" class="flex flex-wrap gap-1 mt-1.5"></div>
+        </article>
+      </section>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-2 border-b border-slate-200">
+        <button type="button" data-tab="noshow" class="px-4 py-2.5 text-xs font-extrabold border-b-2 border-teal-700 text-teal-800">
+          Daftar Tiket No-Show
+        </button>
+        <button type="button" data-tab="reschedule" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Riwayat Re-schedule
+        </button>
+      </div>
+
+      <!-- Tab 1: No-Show -->
+      <section id="panelNoShow" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Tiket ACTIVE yang Lewat Tanggal Kunjungan</h2>
+            <p id="noShowLimitNote" class="text-[11px] text-slate-500">Maksimal 150 tiket terbaru ditampilkan.</p>
+          </div>
+          <input id="searchNoShow" type="search" placeholder="Cari kode tiket / order / nama..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-60" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Kode Tiket / Order</th>
+                <th class="px-4 py-3 font-bold">Pembeli</th>
+                <th class="px-4 py-3 font-bold">Kanal</th>
+                <th class="px-4 py-3 font-bold">Tgl Kunjungan</th>
+                <th class="px-4 py-3 font-bold text-right">Pax</th>
+                <th class="px-4 py-3 font-bold text-right">Sisa Kuota</th>
+                <th class="px-4 py-3 font-bold text-right">Nominal</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="noShowTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: Re-schedule -->
+      <section id="panelReschedule" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Riwayat Permintaan Re-schedule</h2>
+            <p id="rsLimitNote" class="text-[11px] text-slate-500">Maksimal 100 permintaan terbaru.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Diajukan</th>
+                <th class="px-4 py-3 font-bold">Tiket / Order</th>
+                <th class="px-4 py-3 font-bold">Pembeli</th>
+                <th class="px-4 py-3 font-bold">Perubahan Tanggal</th>
+                <th class="px-4 py-3 font-bold">Alasan</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rsTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays,
+      formatDateOnly,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'CS_TICKETING'];
+    const RS_BADGE = {
+      APPROVED: 'bg-emerald-100 text-emerald-800',
+      PENDING: 'bg-amber-100 text-amber-800',
+      REJECTED: 'bg-rose-100 text-rose-800'
+    };
+
+    function neutralizeCsvCell(value) {
+      const s = String(value ?? '');
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    }
+
+    function formatDateTimeWib(iso) {
+      if (!iso) return '-';
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return String(iso).slice(0, 16);
+      return dt.toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'laporan',
+        active: 'no-show',
+        user
+      });
+
+      const today = getTodayWib();
+      const dateFromEl = document.getElementById('dateFrom');
+      const dateToEl = document.getElementById('dateTo');
+      const searchEl = document.getElementById('searchNoShow');
+      dateFromEl.value = addDays(today, -30);
+      dateToEl.value = today;
+
+      let state = { activeTab: 'noshow', items: [], rsRecent: [] };
+
+      function showAlert(msg) {
+        const el = document.getElementById('alertBox');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function renderNoShowTable() {
+        const q = searchEl.value.trim().toLowerCase();
+        const rows = q
+          ? state.items.filter((x) =>
+              String(x.ticket_code || '').toLowerCase().includes(q) ||
+              String(x.order_code || '').toLowerCase().includes(q) ||
+              String(x.customer_name || '').toLowerCase().includes(q)
+            )
+          : state.items;
+
+        document.getElementById('noShowTbody').innerHTML = rows.length
+          ? rows.map((x) => `
+              <tr class="hover:bg-slate-50/80">
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <p class="font-mono font-bold text-slate-900">${escapeHtml(x.ticket_code)}</p>
+                  <p class="font-mono text-[10px] text-slate-400">${escapeHtml(x.order_code)}</p>
+                </td>
+                <td class="px-4 py-3">
+                  <p class="font-semibold text-slate-800">${escapeHtml(x.customer_name || '-')}</p>
+                  <p class="text-[10px] text-slate-400">${escapeHtml(x.customer_email || '-')}</p>
+                </td>
+                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(x.sales_channel)}</td>
+                <td class="px-4 py-3 font-mono text-amber-800 font-semibold whitespace-nowrap">${escapeHtml(formatDateOnly(x.active_visit_date))}</td>
+                <td class="px-4 py-3 text-right">${Number(x.total_pax || 0)}</td>
+                <td class="px-4 py-3 text-right">${Number(x.unused_quotas || 0)}</td>
+                <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(x.total_amount)}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-history-ticket="${escapeHtml(x.ticket_code)}"
+                    class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700"
+                  >
+                    Riwayat
+                  </button>
+                </td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada tiket no-show pada filter ini.</td></tr>';
+      }
+
+      async function loadData() {
+        showAlert('');
+        const df = dateFromEl.value;
+        const dt = dateToEl.value;
+        if (df && dt && df > dt) {
+          showAlert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+          return;
+        }
+        const qs = new URLSearchParams();
+        if (df) qs.set('date_from', df);
+        if (dt) qs.set('date_to', dt);
+
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/reports/no-show${qs.toString() ? `?${qs.toString()}` : ''}`,
+            { headers: getAuthHeaders() }
+          );
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || `Gagal memuat laporan no-show (HTTP ${resp.status}).`);
+            return;
+          }
+
+          document.getElementById('todayWibBadge').textContent = `WIB: ${data.today_wib || today}`;
+
+          const s = data.summary || {};
+          document.getElementById('statTickets').textContent = Number(s.no_show_tickets || 0).toLocaleString('id-ID');
+          document.getElementById('statVisitors').textContent = Number(s.no_show_visitors || 0).toLocaleString('id-ID');
+          document.getElementById('statRevenue').textContent = formatRupiah(s.no_show_revenue);
+
+          const rsStats = Array.isArray(data.reschedule_stats) ? data.reschedule_stats : [];
+          const rsTotal = rsStats.reduce((acc, r) => acc + Number(r.total_requests || 0), 0);
+          document.getElementById('statRsTotal').textContent = rsTotal.toLocaleString('id-ID');
+          document.getElementById('rsStatsBadges').innerHTML = rsStats.map((r) => `
+            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${RS_BADGE[r.status] || 'bg-slate-100 text-slate-700'}">
+              ${escapeHtml(r.status)}: ${Number(r.total_requests || 0)}
+            </span>
+          `).join('');
+
+          state.items = Array.isArray(data.no_show_items) ? data.no_show_items : [];
+          state.rsRecent = Array.isArray(data.reschedule_recent) ? data.reschedule_recent : [];
+
+          document.getElementById('noShowLimitNote').textContent = state.items.length >= 150
+            ? 'Menampilkan 150 tiket terbaru. KPI di atas mencakup seluruh tiket no-show.'
+            : `${state.items.length} tiket no-show ditampilkan.`;
+
+          document.getElementById('rsLimitNote').textContent = state.rsRecent.length >= 100
+            ? 'Menampilkan 100 permintaan terbaru.'
+            : `${state.rsRecent.length} permintaan ditampilkan.`;
+
+          renderNoShowTable();
+
+          document.getElementById('rsTbody').innerHTML = state.rsRecent.length
+            ? state.rsRecent.map((r) => `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(formatDateTimeWib(r.created_at))}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <p class="font-mono font-bold text-slate-900">${escapeHtml(r.ticket_code)}</p>
+                    <p class="font-mono text-[10px] text-slate-400">${escapeHtml(r.order_code)}</p>
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">${escapeHtml(r.customer_name || '-')}</td>
+                  <td class="px-4 py-3 font-mono whitespace-nowrap">
+                    <span class="text-slate-500">${escapeHtml(formatDateOnly(r.old_visit_date))}</span>
+                    <span class="mx-1 text-slate-400">→</span>
+                    <span class="font-bold text-teal-800">${escapeHtml(formatDateOnly(r.requested_visit_date))}</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-600 max-w-[200px] truncate" title="${escapeHtml(r.reason || '-')}">${escapeHtml(r.reason || '-')}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${RS_BADGE[r.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(r.status)}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      data-history-ticket="${escapeHtml(r.ticket_code)}"
+                      class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700"
+                    >
+                      Riwayat
+                    </button>
+                  </td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada permintaan re-schedule.</td></tr>';
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+        }
+      }
+
+      document.querySelector('main').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-history-ticket]');
+        if (!btn) return;
+        openCustomerHistoryDrawer({
+          query: { ticket_code: btn.dataset.historyTicket },
+          from: 'laporan',
+          user
+        });
+      });
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.getElementById('panelNoShow').classList.toggle('hidden', state.activeTab !== 'noshow');
+          document.getElementById('panelReschedule').classList.toggle('hidden', state.activeTab !== 'reschedule');
+          document.querySelectorAll('[data-tab]').forEach((b) => {
+            const active = b.dataset.tab === state.activeTab;
+            b.className = active
+              ? 'px-4 py-2.5 text-xs font-extrabold border-b-2 border-teal-700 text-teal-800'
+              : 'px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+          });
+        });
+      });
+
+      searchEl.addEventListener('input', renderNoShowTable);
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadData();
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          const now = getTodayWib();
+          if (r === 'all') {
+            dateFromEl.value = '';
+            dateToEl.value = '';
+          } else {
+            dateFromEl.value = addDays(now, -Number(r));
+            dateToEl.value = now;
+          }
+          loadData();
+        });
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const isNoShow = state.activeTab === 'noshow';
+        const rows = isNoShow ? state.items : state.rsRecent;
+        if (!rows.length) {
+          showAlert('Tidak ada data pada tab aktif untuk diekspor.');
+          return;
+        }
+        const lines = isNoShow
+          ? [
+              'ticket_code,order_code,customer_name,sales_channel,active_visit_date,total_pax,unused_quotas,total_amount',
+              ...rows.map((x) => [
+                x.ticket_code, x.order_code, x.customer_name || '', x.sales_channel,
+                formatDateOnly(x.active_visit_date), Number(x.total_pax || 0),
+                Number(x.unused_quotas || 0), Number(x.total_amount || 0)
+              ].map(neutralizeCsvCell).join(','))
+            ]
+          : [
+              'created_at,ticket_code,order_code,customer_name,old_visit_date,requested_visit_date,status,reason',
+              ...rows.map((r) => [
+                formatDateTimeWib(r.created_at), r.ticket_code, r.order_code, r.customer_name || '',
+                formatDateOnly(r.old_visit_date), formatDateOnly(r.requested_visit_date),
+                r.status, r.reason || ''
+              ].map(neutralizeCsvCell).join(','))
+            ];
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${isNoShow ? 'no-show' : 'reschedule'}-${getTodayWib()}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

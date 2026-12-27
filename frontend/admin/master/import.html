@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Bulk Import Katalog — Master Katalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Master Katalog</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Bulk Import Katalog (CSV)</h1>
+        </div>
+      </div>
+      <a href="/admin/sistem/audit-import" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold shrink-0 transition">Audit Import Logs →</a>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-5xl w-full mx-auto">
+      <div class="flex items-center gap-2 border-b border-slate-200">
+        <button type="button" data-entity="locations" class="px-4 py-2.5 text-xs font-extrabold border-b-2 border-teal-700 text-teal-800">Import Lokasi</button>
+        <button type="button" data-entity="attractions" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Import Wahana</button>
+        <button type="button" data-entity="packages" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Import Paket Bundling</button>
+      </div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div id="importMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { mountBulkImportPanel } from '/assets/js/modules/bulk-import-modal.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'master', active: 'import', user });
+
+      const CONFIGS = {
+        locations: {
+          title: 'Bulk Import Lokasi Wisata',
+          subtitle: 'Impor banyak lokasi wisata sekaligus dari file CSV UTF-8.',
+          entityType: 'LOCATIONS',
+          endpoint: `${API_BASE}/admin/import/locations`,
+          fields: [
+            { key: 'name', label: 'Nama Lokasi', required: true, aliases: ['nama', 'nama_lokasi', 'location_name'] },
+            { key: 'slug', label: 'Slug (opsional)', required: false, aliases: ['kode', 'kode_lokasi'] },
+            { key: 'address', label: 'Alamat', required: true, aliases: ['alamat'] },
+            { key: 'description', label: 'Deskripsi', required: false, aliases: ['deskripsi', 'keterangan'] },
+            { key: 'is_active', label: 'Aktif (true/false)', required: false, defaultValue: 'true', aliases: ['aktif', 'status'] }
+          ],
+          sampleRows: [{ name: 'Kawasan Terusan Utara', slug: 'kawasan-terusan-utara', address: 'Jl. Wisata No. 1, Malang', description: 'Area rekreasi keluarga', is_active: 'true' }]
+        },
+        attractions: {
+          title: 'Bulk Import Wahana & Tarif',
+          subtitle: 'Impor daftar wahana beserta tarif satuan dan nama/slug/UUID lokasi.',
+          entityType: 'ATTRACTIONS',
+          endpoint: `${API_BASE}/admin/import/attractions`,
+          fields: [
+            { key: 'location_name', label: 'Nama / Slug / UUID Lokasi', required: true, aliases: ['location', 'location_id', 'lokasi', 'id_lokasi', 'lokasi_id'] },
+            { key: 'name', label: 'Nama Wahana', required: true, aliases: ['nama', 'nama_wahana'] },
+            { key: 'base_price', label: 'Tarif Satuan', required: true, aliases: ['price', 'harga', 'tarif'] },
+            { key: 'is_active', label: 'Aktif (true/false)', required: false, defaultValue: 'true', aliases: ['aktif', 'status'] }
+          ],
+          sampleRows: [{ location_name: 'Kawasan Terusan Utara', name: 'Perahu Kano', base_price: '25000', is_active: 'true' }]
+        },
+        packages: {
+          title: 'Bulk Import Paket Bundling',
+          subtitle: 'Impor paket terusan beserta harga paket dan daftar wahana (pisahkan dengan ;).',
+          entityType: 'PACKAGES',
+          endpoint: `${API_BASE}/admin/import/packages`,
+          fields: [
+            { key: 'name', label: 'Nama Paket', required: true, aliases: ['nama', 'nama_paket'] },
+            { key: 'package_price', label: 'Harga Paket', required: true, aliases: ['bundle_price', 'price', 'harga', 'harga_paket'] },
+            { key: 'attraction_names', label: 'Daftar Wahana (pisahkan ;)', required: true, aliases: ['attractions', 'attraction_ids', 'wahana'] },
+            { key: 'description', label: 'Deskripsi', required: false, aliases: ['deskripsi'] },
+            { key: 'is_active', label: 'Aktif (true/false)', required: false, defaultValue: 'true', aliases: ['aktif', 'status'] }
+          ],
+          sampleRows: [{ name: 'Paket Hemat Keluarga', package_price: '75000', attraction_names: 'Perahu Kano; Kolam Ombak', description: 'Akses 2 wahana pilihan', is_active: 'true' }]
+        }
+      };
+
+      const mount = document.getElementById('importMount');
+      function selectTab(key) {
+        document.querySelectorAll('[data-entity]').forEach((btn) => {
+          const active = btn.dataset.entity === key;
+          btn.className = active
+            ? 'px-4 py-2.5 text-xs font-extrabold border-b-2 border-teal-700 text-teal-800'
+            : 'px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+        });
+        mountBulkImportPanel(mount, CONFIGS[key]);
+      }
+
+      document.querySelectorAll('[data-entity]').forEach((btn) => {
+        btn.addEventListener('click', () => selectTab(btn.dataset.entity));
+      });
+      selectTab('locations');
+    }
+  </script>
+</body>
+</html>

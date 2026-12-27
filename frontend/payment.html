@@ -3,122 +3,275 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Konfirmasi Pembayaran & QR Tiket</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>Konfirmasi Pembayaran — Wisata Terusan</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-50 flex items-center justify-center min-h-screen p-4">
-  <div class="bg-white max-w-md w-full p-6 rounded-2xl shadow-md border text-center space-y-4">
-    <div class="text-left">
-      <a href="/index.html" class="text-xs text-teal-700 hover:underline font-semibold">← Kembali ke Beranda</a>
-    </div>
+<body class="bg-[#F0F9FF] text-slate-900 min-h-screen flex flex-col font-sans">
+  <!-- Navbar Responsif + Hamburger -->
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-2xl bg-white text-[#46A302] font-black text-sm flex items-center justify-center border-b-2 border-emerald-200 shrink-0">
+          WT
+        </span>
+        <div class="min-w-0">
+          <p class="font-extrabold text-sm sm:text-base leading-tight truncate">Wisata Terusan</p>
+          <p class="text-[10px] font-bold text-emerald-50 uppercase tracking-wider truncate">Konfirmasi Pembayaran</p>
+        </div>
+      </a>
 
-    <!-- Konfirmasi Pembayaran Langsung (Tanpa QRIS) -->
-    <div id="paymentBox" class="space-y-4">
-      <h1 class="text-xl font-bold text-teal-900">Konfirmasi Pembayaran</h1>
-      <p id="orderInfo" class="text-sm text-slate-600">Memuat detail pesanan...</p>
-      <div class="bg-slate-50 border rounded-xl p-4 space-y-1">
-        <p class="text-xs text-slate-500">Total Tagihan</p>
-        <p id="amountText" class="text-2xl font-bold text-slate-900">-</p>
-      </div>
-      <button id="btnDirectPay" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow">
-        Bayar Sekarang
+      <!-- Desktop Nav -->
+      <nav class="hidden sm:flex items-center gap-2 text-xs font-extrabold">
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Pesan Tiket</a>
+        <a href="/riwayat" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Riwayat</a>
+        <a href="/cek-tiket.html" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Cek Tiket</a>
+      </nav>
+
+      <!-- Mobile Hamburger -->
+      <button id="btnMobileMenu" type="button" aria-label="Buka menu" aria-expanded="false" class="sm:hidden p-2 rounded-xl bg-white/20 hover:bg-white/30 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
       </button>
     </div>
 
-    <!-- QR E-Tiket Instan (langsung muncul setelah klik Bayar Sekarang) -->
-    <div id="ticketSuccessBox" class="hidden space-y-4">
-      <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-        Pembayaran Berhasil!
+    <!-- Mobile Dropdown -->
+    <nav id="mobileMenu" class="hidden sm:hidden px-4 pb-3 pt-1 border-t border-white/20 space-y-1.5 text-xs font-extrabold bg-[#4FB802]">
+      <a href="/" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Pesan Tiket</a>
+      <a href="/riwayat" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Riwayat Tiket</a>
+      <a href="/cek-tiket.html" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Cek Tiket</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-3xl shadow-xl border-2 border-slate-200 overflow-hidden text-center">
+      <div id="paymentBox" class="p-6 space-y-4">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+          Pembayaran Aman • DOKU
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900">Konfirmasi Pembayaran</h1>
+        <p id="orderInfo" class="text-xs sm:text-sm font-medium text-slate-600">Memuat detail pesanan...</p>
+
+        <div class="bg-[#FFFBEB] border-2 border-amber-300 rounded-2xl p-4 space-y-1">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Total Tagihan</p>
+          <p id="amountText" class="text-2xl sm:text-3xl font-black text-slate-900">-</p>
+        </div>
+
+        <p id="payError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border-2 border-rose-200 rounded-2xl p-3"></p>
+
+        <button id="btnDokuPay" class="hidden w-full py-3.5 px-4 bg-[#1CB0F6] hover:bg-[#1899D6] disabled:bg-slate-200 disabled:text-slate-500 disabled:border-slate-300 text-white rounded-2xl text-sm font-extrabold border-b-4 border-[#1279AB] active:border-b-2 transition">
+          Lanjutkan Pembayaran via DOKU (QRIS / VA / E-Wallet)
+        </button>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Anda akan diarahkan ke halaman resmi DOKU (batas pembayaran 15 menit). Setelah lunas, Anda otomatis dialihkan kembali.
+        </p>
+
+        <div class="pt-2 border-t-2 border-slate-100">
+          <a href="/riwayat" class="text-xs font-bold text-[#1CB0F6] hover:underline">Lihat Riwayat Tiket</a>
+        </div>
       </div>
-      <h2 class="text-xl font-bold text-teal-900">QR E-Tiket Anda Siap</h2>
-      <p id="ticketCodeText" class="text-sm font-semibold text-slate-700"></p>
-      <img id="ticketQrImg" class="mx-auto w-56 h-56 border-2 border-teal-700 rounded-xl p-2 bg-white" alt="QR E-Tiket" />
-      <p class="text-xs text-slate-500">Tunjukkan QR Code ini kepada petugas scanner di gerbang wahana.</p>
-      <div class="flex flex-col gap-2 pt-2">
-        <a id="btnOpenTicket" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-sm font-semibold">
-          Buka Halaman E-Tiket & Kuota Wahana
-        </a>
-        <a id="btnDownloadPdf" target="_blank" class="hidden w-full py-2 border border-teal-700 text-teal-800 hover:bg-teal-50 rounded-lg text-sm font-semibold">
-          Unduh E-Tiket PDF
+
+      <div id="redirectingBox" class="hidden p-6 sm:p-8 space-y-3">
+        <div class="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
+          Pembayaran Berhasil!
+        </div>
+        <h2 id="redirectTitle" class="text-xl font-black text-slate-900">Membuka E-Tiket Anda...</h2>
+        <p id="redirectDesc" class="text-xs text-slate-500 leading-relaxed">Mohon tunggu, Anda sedang diarahkan ke halaman tiket master dan sub-tiket peserta.</p>
+        <a id="fallbackTicketLink" href="/riwayat" class="inline-block mt-2 px-5 py-2.5 bg-[#58CC02] hover:bg-[#4FB802] text-white rounded-2xl text-xs font-extrabold border-b-4 border-[#46A302] transition">
+          Klik di sini jika tidak otomatis berpindah
         </a>
       </div>
     </div>
-  </div>
+  </main>
+
+  <script>
+    const btnMenu = document.getElementById('btnMobileMenu');
+    const mobileMenu = document.getElementById('mobileMenu');
+    btnMenu.onclick = () => {
+      const isHidden = mobileMenu.classList.toggle('hidden');
+      btnMenu.setAttribute('aria-expanded', String(!isHidden));
+    };
+  </script>
 
   <script type="module">
-    import { API_BASE, formatRupiah } from './assets/js/app.js';
+    import { API_BASE, getAuthHeaders, getSessionToken, formatRupiah, safeUrl } from './assets/js/app.js';
 
     const params = new URLSearchParams(window.location.search);
     const orderId = params.get('order_id');
-    let currentOrder = null;
+    const isPosAddonSource = params.get('source') === 'pos_addon';
+    const orderInfoEl = document.getElementById('orderInfo');
+    const amountTextEl = document.getElementById('amountText');
+    const payErrorEl = document.getElementById('payError');
+    const btnDokuPay = document.getElementById('btnDokuPay');
 
-    function showTicketQr(info) {
+    let sse = null;
+    let pollTimer = null;
+    let redirected = false;
+
+    function stopWatchers() {
+      if (sse) {
+        sse.close();
+        sse = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function showError(msg) {
+      payErrorEl.textContent = msg;
+      payErrorEl.classList.remove('hidden');
+    }
+
+    function clearError() {
+      payErrorEl.textContent = '';
+      payErrorEl.classList.add('hidden');
+    }
+
+    function redirectToTicket(data) {
+      if (redirected) return;
+      redirected = true;
+      stopWatchers();
+
+      const isAddon = Boolean(data.is_addon || isPosAddonSource);
+      if (isAddon) {
+        const posUrl = safeUrl(
+          data.redirect_url || `/admin/loket/pos?addon_paid=1&order_code=${encodeURIComponent(data.order_code || '')}`,
+          '/admin/loket/pos'
+        );
+        document.getElementById('paymentBox').classList.add('hidden');
+        document.getElementById('redirectingBox').classList.remove('hidden');
+        document.getElementById('redirectTitle').textContent = 'Pembayaran Add-On Berhasil!';
+        document.getElementById('redirectDesc').textContent = 'Anda sedang diarahkan kembali ke halaman Kasir Walk-In (POS)...';
+        document.getElementById('fallbackTicketLink').href = posUrl;
+        alert(`Pembayaran Add-On${data.order_code ? ` (${data.order_code})` : ''} berhasil!`);
+        window.location.replace(posUrl);
+        return;
+      }
+
+      const ticketUrl = data.ticket_token
+        ? `/ticket?token=${encodeURIComponent(data.ticket_token)}`
+        : safeUrl(data.ticket_url, '/riwayat');
+
       document.getElementById('paymentBox').classList.add('hidden');
-      document.getElementById('ticketSuccessBox').classList.remove('hidden');
-      document.getElementById('ticketCodeText').textContent = `Kode Tiket: ${info.ticket_code || '-'}`;
-      if (info.qr_image_url) {
-        document.getElementById('ticketQrImg').src = info.qr_image_url;
-      }
-      if (info.ticket_token) {
-        document.getElementById('btnOpenTicket').href = `/ticket.html?token=${encodeURIComponent(info.ticket_token)}`;
-      } else if (info.ticket_url) {
-        document.getElementById('btnOpenTicket').href = info.ticket_url;
-      }
-      if (info.pdf_storage_url) {
-        const pdfBtn = document.getElementById('btnDownloadPdf');
-        pdfBtn.href = info.pdf_storage_url;
-        pdfBtn.classList.remove('hidden');
-      }
+      document.getElementById('redirectingBox').classList.remove('hidden');
+      document.getElementById('fallbackTicketLink').href = ticketUrl;
+
+      window.location.replace(ticketUrl);
+    }
+
+    async function fetchOrderStatus() {
+      const resp = await fetch(`${API_BASE}/payments/order/${encodeURIComponent(orderId)}`, {
+        headers: getAuthHeaders()
+      });
+      const data = await resp.json().catch(() => ({}));
+      return { resp, data };
     }
 
     async function loadOrder() {
-      const resp = await fetch(`${API_BASE}/payments/order/${encodeURIComponent(orderId)}`);
-      const data = await resp.json();
+      if (!orderId) {
+        orderInfoEl.textContent = 'Parameter order_id tidak ditemukan.';
+        return;
+      }
+
+      const { resp, data } = await fetchOrderStatus();
       if (!resp.ok) {
-        document.getElementById('orderInfo').textContent = data.error;
+        orderInfoEl.textContent = data.error || 'Gagal memuat detail pesanan.';
         return;
       }
+
       if (data.already_paid) {
-        showTicketQr(data);
+        redirectToTicket(data);
         return;
       }
-      currentOrder = data;
-      document.getElementById('orderInfo').textContent = `Kode Pesanan: ${data.order_code} (${data.customer_name})`;
-      document.getElementById('amountText').textContent = formatRupiah(data.total_amount);
-      document.getElementById('btnDirectPay').classList.remove('hidden');
+
+      orderInfoEl.textContent = `Pesanan ${data.order_code} atas nama ${data.customer_name || '-'}`;
+      amountTextEl.textContent = formatRupiah(data.total_amount);
+
+      if (data.payment_status === 'PENDING') {
+        if (data.doku_configured) {
+          btnDokuPay.classList.remove('hidden');
+        } else {
+          showError('Kredensial DOKU belum diisi di server (.env).');
+        }
+      } else {
+        orderInfoEl.textContent = `Pesanan ${data.order_code} berstatus ${data.payment_status}.`;
+        return;
+      }
+
+      const sseUrl = `${API_BASE}/payments/stream/${encodeURIComponent(orderId)}?session_token=${encodeURIComponent(getSessionToken())}`;
+      sse = new EventSource(sseUrl);
+      sse.addEventListener('payment_status', (e) => {
+        try {
+          const payload = JSON.parse(e.data);
+          if (payload.status === 'PAID') {
+            redirectToTicket(payload);
+          } else {
+            stopWatchers();
+            orderInfoEl.textContent = `Status pembayaran: ${payload.status}`;
+            btnDokuPay.classList.add('hidden');
+          }
+        } catch {
+          // Abaikan payload tidak valid
+        }
+      });
+
+      pollTimer = setInterval(async () => {
+        if (redirected) return;
+        try {
+          const { resp: pResp, data: pData } = await fetchOrderStatus();
+          if (pResp.ok && pData.already_paid) {
+            redirectToTicket(pData);
+          } else if (pResp.ok && pData.payment_status && pData.payment_status !== 'PENDING') {
+            stopWatchers();
+            orderInfoEl.textContent = `Pesanan ${pData.order_code} berstatus ${pData.payment_status}.`;
+            btnDokuPay.classList.add('hidden');
+          }
+        } catch {
+          // Abaikan error polling sementara
+        }
+      }, 3000);
     }
 
-    document.getElementById('btnDirectPay').onclick = async () => {
-      const btn = document.getElementById('btnDirectPay');
-      btn.disabled = true;
-      btn.textContent = 'Memproses Pembayaran & QR Tiket...';
+    btnDokuPay.onclick = async () => {
+      clearError();
+      btnDokuPay.disabled = true;
+      btnDokuPay.textContent = 'Menghubungkan ke DOKU...';
       try {
-        const resp = await fetch(`${API_BASE}/payments/webhook`, {
+        const resp = await fetch(`${API_BASE}/payments/doku/create`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders(),
           body: JSON.stringify({
-            order_id: currentOrder.order_code,
-            transaction_status: 'settlement',
-            gross_amount: currentOrder.total_amount
+            order_id: orderId,
+            session_token: getSessionToken()
           })
         });
-        const data = await resp.json();
+        const data = await resp.json().catch(() => ({}));
         if (!resp.ok) {
-          alert(data.error || 'Gagal memproses pembayaran.');
-          btn.disabled = false;
-          btn.textContent = 'Bayar Sekarang';
+          showError(data.error || 'Gagal membuat sesi pembayaran DOKU.');
           return;
         }
-        if (data.status === 'PAID') {
-          showTicketQr(data);
+        if (data.already_paid) {
+          redirectToTicket(data);
+          return;
         }
-      } catch (err) {
-        alert('Terjadi kesalahan koneksi: ' + err.message);
-        btn.disabled = false;
-        btn.textContent = 'Bayar Sekarang';
+        if (data.payment_url) {
+          window.location.href = data.payment_url;
+          return;
+        }
+        showError('URL pembayaran DOKU tidak diterima.');
+      } catch {
+        showError('Terjadi gangguan jaringan saat menghubungi server pembayaran.');
+      } finally {
+        btnDokuPay.disabled = false;
+        btnDokuPay.textContent = 'Lanjutkan Pembayaran via DOKU (QRIS / VA / E-Wallet)';
       }
     };
 
+    window.addEventListener('beforeunload', stopWatchers);
     loadOrder();
   </script>
 </body>

@@ -7,8 +7,277 @@
   external_node_modules = ["pdfkit", "pg", "pg-native", "bcryptjs", "qrcode"]
   included_files = ["backend/**", "node_modules/pdfkit/**"]
 
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+[[headers]]
+  for = "/ticket"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/payment"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/riwayat"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/history"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/auth"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/forgot-password"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/admin-login"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/dashboard"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/scanner"
+  [headers.values]
+    Cache-Control = "no-store"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/pesan"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/riwayat"
+  to = "/history.html"
+  status = 200
+
+[[redirects]]
+  from = "/history"
+  to = "/history.html"
+  status = 200
+
+[[redirects]]
+  from = "/auth"
+  to = "/auth.html"
+  status = 200
+
+[[redirects]]
+  from = "/forgot-password"
+  to = "/forgot-password.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin-login"
+  to = "/admin-login.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/dashboard"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/scanner"
+  to = "/scanner.html"
+  status = 200
+
+[[redirects]]
+  from = "/payment"
+  to = "/payment.html"
+  status = 200
+
+[[redirects]]
+  from = "/ticket"
+  to = "/ticket.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/loket"
+  to = "/admin/loket/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/loket/"
+  to = "/admin/loket/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/loket/:page"
+  to = "/admin/loket/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/transaksi"
+  to = "/admin/transaksi/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/transaksi/"
+  to = "/admin/transaksi/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/transaksi/:page"
+  to = "/admin/transaksi/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/pengunjung"
+  to = "/admin/pengunjung/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/pengunjung/"
+  to = "/admin/pengunjung/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/pengunjung/:page"
+  to = "/admin/pengunjung/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/layanan"
+  to = "/admin/layanan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/layanan/"
+  to = "/admin/layanan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/layanan/:page"
+  to = "/admin/layanan/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/keuangan"
+  to = "/admin/keuangan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/keuangan/"
+  to = "/admin/keuangan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/keuangan/:page"
+  to = "/admin/keuangan/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/laporan"
+  to = "/admin/laporan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/laporan/"
+  to = "/admin/laporan/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/laporan/:page"
+  to = "/admin/laporan/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/master"
+  to = "/admin/master/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/master/"
+  to = "/admin/master/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/master/:page"
+  to = "/admin/master/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/promo"
+  to = "/admin/promo/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/promo/"
+  to = "/admin/promo/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/promo/:page"
+  to = "/admin/promo/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/gerbang"
+  to = "/admin/gerbang/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/gerbang/"
+  to = "/admin/gerbang/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/gerbang/:page"
+  to = "/admin/gerbang/:page.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/sistem"
+  to = "/admin/sistem/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/sistem/"
+  to = "/admin/sistem/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/sistem/:page"
+  to = "/admin/sistem/:page.html"
+  status = 200

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Voucher &amp; Diskon — Promo &amp; Marketing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Promo &amp; Marketing</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Voucher &amp; Diskon</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">Muat Ulang</button>
+        <button id="btnAdd" type="button" class="hidden px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Tambah Voucher</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <input id="searchInput" type="search" placeholder="Cari kode atau judul promo..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-72 focus:outline-none focus:border-teal-600" />
+        <span id="countBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 voucher</span>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Kode</th>
+                <th class="px-4 py-3 font-bold">Judul</th>
+                <th class="px-4 py-3 font-bold">Nilai Diskon</th>
+                <th class="px-4 py-3 font-bold text-right">Kuota</th>
+                <th class="px-4 py-3 font-bold">Periode</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat voucher...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-lg max-h-[90vh] bg-white border border-slate-200 rounded-2xl shadow-xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">Tambah Voucher Promo</h2>
+        <button id="modalClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold" aria-label="Tutup">✕</button>
+      </div>
+      <form id="promoForm" class="p-5 space-y-3 text-xs overflow-y-auto">
+        <input id="promoId" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="promoCode" class="block font-bold text-slate-700 mb-1">Kode Promo <span class="text-rose-600">*</span></label>
+            <input id="promoCode" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono uppercase focus:outline-none focus:border-teal-600" />
+          </div>
+          <div>
+            <label for="promoType" class="block font-bold text-slate-700 mb-1">Tipe Diskon</label>
+            <select id="promoType" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-teal-600">
+              <option value="PERCENTAGE">PERCENTAGE (%)</option>
+              <option value="FIXED">FIXED (Rp)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="promoTitle" class="block font-bold text-slate-700 mb-1">Judul Promo</label>
+          <input id="promoTitle" type="text" placeholder="Contoh: Diskon Liburan Akhir Tahun" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="promoValue" class="block font-bold text-slate-700 mb-1">Nilai Diskon <span class="text-rose-600">*</span></label>
+            <div class="flex items-stretch rounded-xl border border-slate-300 overflow-hidden focus-within:border-teal-600">
+              <span id="prefixRp" class="hidden px-3 py-2 bg-slate-100 border-r border-slate-300 text-slate-600 font-bold select-none flex items-center">Rp</span>
+              <input id="promoValue" type="text" inputmode="numeric" required placeholder="1 - 100" class="w-full px-3 py-2 focus:outline-none font-semibold" />
+              <span id="suffixPct" class="px-3 py-2 bg-slate-100 border-l border-slate-300 text-slate-600 font-bold select-none flex items-center">%</span>
+            </div>
+            <p id="valueHint" class="text-[10px] text-slate-400 mt-1">Masukkan angka 1 s.d. 100 (tanpa simbol %).</p>
+          </div>
+          <div>
+            <label for="promoQuota" class="block font-bold text-slate-700 mb-1">Batas Kuota <span class="text-rose-600">*</span></label>
+            <input id="promoQuota" type="number" min="1" required value="100" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <!-- Maksimal Potongan Diskon (khusus tipe PERCENTAGE) -->
+        <div id="maxDiscountWrap">
+          <label for="promoMaxDiscount" class="block font-bold text-slate-700 mb-1">Maksimal Potongan Diskon <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <div class="flex items-stretch rounded-xl border border-slate-300 overflow-hidden focus-within:border-teal-600">
+            <span class="px-3 py-2 bg-slate-100 border-r border-slate-300 text-slate-600 font-bold select-none flex items-center">Rp</span>
+            <input id="promoMaxDiscount" type="text" inputmode="numeric" placeholder="Tanpa batas (contoh: 50.000)" class="w-full px-3 py-2 focus:outline-none font-semibold" />
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1">Kosongkan atau isi 0 jika tidak ada batas maksimal nominal potongan.</p>
+        </div>
+
+        <div>
+          <label for="promoMinPurchase" class="block font-bold text-slate-700 mb-1">Minimal Pembelian</label>
+          <div class="flex items-stretch rounded-xl border border-slate-300 overflow-hidden focus-within:border-teal-600">
+            <span class="px-3 py-2 bg-slate-100 border-r border-slate-300 text-slate-600 font-bold select-none flex items-center">Rp</span>
+            <input id="promoMinPurchase" type="text" inputmode="numeric" placeholder="0" class="w-full px-3 py-2 focus:outline-none font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="promoStart" class="block font-bold text-slate-700 mb-1">Mulai Berlaku <span class="text-rose-600">*</span></label>
+            <input id="promoStart" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+          <div>
+            <label for="promoEnd" class="block font-bold text-slate-700 mb-1">Berakhir <span class="text-rose-600">*</span></label>
+            <input id="promoEnd" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 pt-1 font-bold text-slate-700">
+          <input id="promoActive" type="checkbox" checked class="rounded border-slate-300 accent-teal-700" />
+          Voucher Aktif
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold">Batal</button>
+          <button id="btnSave" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatRupiah, formatDateOnly } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'promo', active: 'voucher', user });
+      const canWrite = ['SUPER_ADMIN', 'MARKETING'].includes(user.role);
+      if (canWrite) document.getElementById('btnAdd').classList.remove('hidden');
+
+      let items = [];
+      let currentPage = 1;
+      const alertBox = document.getElementById('alertBox');
+      const modal = document.getElementById('modal');
+      const searchInput = document.getElementById('searchInput');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const promoTypeEl = document.getElementById('promoType');
+      const promoValueEl = document.getElementById('promoValue');
+      const promoMaxDiscountEl = document.getElementById('promoMaxDiscount');
+      const maxDiscountWrap = document.getElementById('maxDiscountWrap');
+      const promoMinPurchaseEl = document.getElementById('promoMinPurchase');
+      const prefixRp = document.getElementById('prefixRp');
+      const suffixPct = document.getElementById('suffixPct');
+      const valueHint = document.getElementById('valueHint');
+
+      function onlyDigits(str) {
+        return String(str ?? '').replace(/\D+/g, '');
+      }
+
+      function fmtThousands(numOrStr) {
+        const d = onlyDigits(numOrStr);
+        if (!d) return '';
+        return Number(d).toLocaleString('id-ID');
+      }
+
+      function syncDiscountInputUI() {
+        const isFixed = promoTypeEl.value === 'FIXED';
+        prefixRp.classList.toggle('hidden', !isFixed);
+        suffixPct.classList.toggle('hidden', isFixed);
+        maxDiscountWrap.classList.toggle('hidden', isFixed);
+        if (isFixed) {
+          promoValueEl.placeholder = '50.000';
+          valueHint.textContent = 'Ketik angka nominal, titik ribuan otomatis.';
+          promoValueEl.value = fmtThousands(promoValueEl.value);
+          promoMaxDiscountEl.value = '';
+        } else {
+          promoValueEl.placeholder = '1 - 100';
+          valueHint.textContent = 'Masukkan angka 1 s.d. 100 (tanpa simbol %).';
+          const d = onlyDigits(promoValueEl.value);
+          if (d) {
+            const n = Math.min(100, Math.max(0, Number(d)));
+            promoValueEl.value = n > 0 ? String(n) : '';
+          }
+        }
+      }
+
+      promoTypeEl.addEventListener('change', syncDiscountInputUI);
+      promoValueEl.addEventListener('input', () => {
+        if (promoTypeEl.value === 'FIXED') {
+          promoValueEl.value = fmtThousands(promoValueEl.value);
+        } else {
+          const d = onlyDigits(promoValueEl.value);
+          if (!d) { promoValueEl.value = ''; return; }
+          const n = Number(d);
+          promoValueEl.value = n > 100 ? '100' : String(n);
+        }
+      });
+      promoMaxDiscountEl.addEventListener('input', () => {
+        promoMaxDiscountEl.value = fmtThousands(promoMaxDiscountEl.value);
+      });
+      promoMinPurchaseEl.addEventListener('input', () => {
+        promoMinPurchaseEl.value = fmtThousands(promoMinPurchaseEl.value);
+      });
+
+      function showAlert(msg, type = 'error') {
+        if (!msg) { alertBox.classList.add('hidden'); return; }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+        alertBox.textContent = msg;
+      }
+
+      function fmtVal(t, v) {
+        return String(t || '').toUpperCase().includes('PERCENT') ? `${Number(v || 0)}%` : formatRupiah(v);
+      }
+
+      function openModal(p = null) {
+        document.getElementById('modalTitle').textContent = p ? 'Edit Voucher Promo' : 'Tambah Voucher Promo';
+        document.getElementById('promoId').value = p?.id ?? '';
+        document.getElementById('promoCode').value = p?.code ?? '';
+        document.getElementById('promoTitle').value = p?.title ?? '';
+        const isFixed = String(p?.discount_type || 'PERCENTAGE').toUpperCase().includes('FIXED');
+        promoTypeEl.value = isFixed ? 'FIXED' : 'PERCENTAGE';
+        const rawVal = Number(p?.discount_value ?? 0);
+        promoValueEl.value = rawVal > 0 ? (isFixed ? fmtThousands(Math.round(rawVal)) : String(Math.round(rawVal))) : '';
+        const rawMax = Number(p?.max_discount ?? 0);
+        promoMaxDiscountEl.value = !isFixed && rawMax > 0 ? fmtThousands(Math.round(rawMax)) : '';
+        promoMinPurchaseEl.value = fmtThousands(Math.round(Number(p?.min_purchase ?? 0)));
+        document.getElementById('promoQuota').value = p?.quota ?? p?.usage_limit ?? 100;
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('promoStart').value = formatDateOnly(p?.valid_from || p?.start_date) || today;
+        document.getElementById('promoEnd').value = formatDateOnly(p?.valid_until || p?.end_date) || today;
+        document.getElementById('promoActive').checked = p ? p.is_active !== false : true;
+        syncDiscountInputUI();
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() { modal.classList.add('hidden'); }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? items.filter((p) =>
+              String(p.code || '').toLowerCase().includes(q) ||
+              String(p.title || '').toLowerCase().includes(q)
+            )
+          : items;
+        document.getElementById('countBadge').textContent = `${filtered.length} voucher`;
+        const tbody = document.getElementById('tableBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada voucher.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? filtered.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${filtered.length} voucher (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((p) => {
+          const active = p.is_active !== false;
+          const used = Number(p.used_count ?? p.usage_count ?? 0);
+          const quota = p.quota ?? p.usage_limit ?? '∞';
+          const isPct = String(p.discount_type || '').toUpperCase().includes('PERCENT');
+          const maxDisc = Number(p.max_discount ?? 0);
+          const period = `${formatDateOnly(p.valid_from || p.start_date) || '-'} s/d ${formatDateOnly(p.valid_until || p.end_date) || '-'}`;
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(p.code)}</td>
+              <td class="px-4 py-3 text-slate-700">${escapeHtml(p.title || '-')}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="font-bold text-teal-800">${escapeHtml(fmtVal(p.discount_type, p.discount_value))}</div>
+                ${isPct && maxDisc > 0 ? `<div class="text-[10px] text-slate-500 font-semibold">Maks. ${formatRupiah(maxDisc)}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">${used} / ${quota}</td>
+              <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(period)}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${active ? 'AKTIF' : 'NONAKTIF'}</span>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                ${canWrite ? `
+                  <button type="button" data-toggle="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border ${active ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} font-bold text-[11px]">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  <button type="button" data-edit="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">Edit</button>
+                  <button type="button" data-del="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                ` : '<span class="text-[11px] text-slate-400">Read-only</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        showAlert('');
+        try {
+          const res = await fetch(`${API_BASE}/admin/promos`, { headers: getAuthHeaders() });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat voucher.');
+          items = Array.isArray(data.promos) ? data.promos : (Array.isArray(data) ? data : []);
+          renderTable();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      document.getElementById('tableBody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = items.find((x) => String(x.id) === String(editBtn.dataset.edit));
+          if (item) openModal(item);
+          return;
+        }
+        const toggleBtn = e.target.closest('[data-toggle]');
+        if (toggleBtn) {
+          const item = items.find((x) => String(x.id) === String(toggleBtn.dataset.toggle));
+          if (!item) return;
+          const nextActive = item.is_active === false;
+          if (!confirm(`Yakin ingin mengubah status voucher ${item.code} menjadi ${nextActive ? 'AKTIF' : 'NONAKTIF'}?`)) return;
+          try {
+            const isFixed = String(item.discount_type || '').toUpperCase().includes('FIXED');
+            const payload = {
+              code: item.code,
+              title: item.title || null,
+              discount_type: isFixed ? 'FIXED' : 'PERCENTAGE',
+              discount_value: Number(item.discount_value || 0),
+              max_discount: !isFixed && Number(item.max_discount || 0) > 0 ? Number(item.max_discount) : null,
+              min_purchase: Number(item.min_purchase || 0),
+              quota: Number(item.quota ?? item.usage_limit ?? 100),
+              valid_from: formatDateOnly(item.valid_from || item.start_date),
+              valid_until: formatDateOnly(item.valid_until || item.end_date),
+              is_active: nextActive
+            };
+            const res = await fetch(`${API_BASE}/admin/promos/${encodeURIComponent(item.id)}`, {
+              method: 'PUT',
+              headers: getAuthHeaders(),
+              body: JSON.stringify(payload)
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal mengubah status voucher.');
+            showAlert(`Status voucher ${item.code} diubah menjadi ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`, 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          const item = items.find((x) => String(x.id) === String(delBtn.dataset.del));
+          if (!confirm(`Yakin ingin menghapus voucher promo ${item?.code || ''}?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/promos/${encodeURIComponent(delBtn.dataset.del)}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders()
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal menghapus voucher.');
+            showAlert('Voucher berhasil dihapus.', 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+        }
+      });
+
+      document.getElementById('promoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('promoId').value;
+        const discountType = promoTypeEl.value;
+        const discountVal = Number(onlyDigits(promoValueEl.value) || 0);
+        if (discountType === 'PERCENTAGE' && (discountVal < 1 || discountVal > 100)) {
+          return showAlert('Nilai diskon persentase harus antara 1 sampai 100.');
+        }
+        if (discountType === 'FIXED' && discountVal <= 0) {
+          return showAlert('Nilai diskon nominal harus lebih dari Rp 0.');
+        }
+
+        const rawMax = Number(onlyDigits(promoMaxDiscountEl.value) || 0);
+        const maxDiscount = discountType === 'PERCENTAGE' && rawMax > 0 ? rawMax : null;
+
+        const payload = {
+          code: document.getElementById('promoCode').value.trim().toUpperCase(),
+          title: document.getElementById('promoTitle').value.trim() || null,
+          discount_type: discountType,
+          discount_value: discountVal,
+          max_discount: maxDiscount,
+          min_purchase: Number(onlyDigits(promoMinPurchaseEl.value) || 0),
+          quota: Number(document.getElementById('promoQuota').value || 100),
+          valid_from: document.getElementById('promoStart').value,
+          valid_until: document.getElementById('promoEnd').value,
+          is_active: document.getElementById('promoActive').checked
+        };
+        if (!confirm(id ? `Simpan perubahan pada voucher ${payload.code}?` : `Tambahkan voucher baru ${payload.code}?`)) return;
+
+        const btnSave = document.getElementById('btnSave');
+        btnSave.disabled = true;
+        try {
+          const url = id ? `${API_BASE}/admin/promos/${encodeURIComponent(id)}` : `${API_BASE}/admin/promos`;
+          const res = await fetch(url, {
+            method: id ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showAlert(data.error || 'Gagal menyimpan voucher.');
+          closeModal();
+          showAlert(id ? 'Voucher diperbarui.' : 'Voucher ditambahkan.', 'ok');
+          loadData();
+        } catch { showAlert('Gagal menghubungi server.'); }
+        finally { btnSave.disabled = false; }
+      });
+
+      document.getElementById('btnAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('btnRefresh').addEventListener('click', loadData);
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('btnCancel').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+      searchInput.addEventListener('input', () => { currentPage = 1; renderTable(); });
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+      loadData();
+    }
+  </script>
+</body>
+</html>

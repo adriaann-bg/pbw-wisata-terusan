@@ -1,15 +1,14 @@
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
+import { getTicketHmacSecret } from '../config/env.js';
+import { isValidUuid } from './security.js';
 
-const HMAC_SECRET = process.env.TICKET_HMAC_SECRET || 'dev-hmac-secret-change-in-prod';
+const SIG_HEX_REGEX = /^[0-9a-f]{32}$/;
 
-/**
- * Menghasilkan Tokenized Link (UUIDv4 + HMAC-SHA256) sehingga ID asli tidak pernah terekspos di URL.
- */
 export function generateTokenizedTicketToken() {
   const rawUuid = uuidv4();
   const signature = crypto
-    .createHmac('sha256', HMAC_SECRET)
+    .createHmac('sha256', getTicketHmacSecret())
     .update(rawUuid)
     .digest('hex')
     .slice(0, 32);
@@ -19,20 +18,23 @@ export function generateTokenizedTicketToken() {
 }
 
 export function verifyTokenSignature(publicToken) {
-  if (!publicToken || !publicToken.includes('.')) return false;
-  const [rawUuid, signature] = publicToken.split('.');
-  if (!rawUuid || !signature) return false;
+  if (typeof publicToken !== 'string') return false;
+  const parts = publicToken.split('.');
+  if (parts.length !== 2) return false;
+  const [rawUuid, signature] = parts;
+  if (!isValidUuid(rawUuid) || !SIG_HEX_REGEX.test(signature)) return false;
+
   const expected = crypto
-    .createHmac('sha256', HMAC_SECRET)
+    .createHmac('sha256', getTicketHmacSecret())
     .update(rawUuid)
     .digest('hex')
     .slice(0, 32);
-  const sigBuf = Buffer.from(signature);
-  const expBuf = Buffer.from(expected);
+  const sigBuf = Buffer.from(signature, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
   if (sigBuf.length !== expBuf.length) return false;
   return crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
 export function hashToken(publicToken) {
-  return crypto.createHash('sha256').update(publicToken).digest('hex');
+  return crypto.createHash('sha256').update(String(publicToken)).digest('hex');
 }

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Rekap Setoran Shift — Loket & POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body { background: #fff !important; display: block !important; }
+      #adminSidebar, .no-print { display: none !important; }
+      main { max-width: 100% !important; padding: 0 !important; }
+      section { break-inside: avoid; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="no-print sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Operasional Kasir</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Rekap Setoran Shift</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Ekspor CSV
+        </button>
+        <button id="btnPrint" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Cetak Rekap
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="no-print bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <form id="filterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label for="fFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+            <input id="fFrom" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label for="fTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="fTo" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div id="channelWrap">
+            <label for="fChannel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kanal</label>
+            <select id="fChannel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+              <option value="">Semua Kanal</option>
+              <option value="WEB">WEB</option>
+              <option value="LOKET_UTAMA">LOKET_UTAMA</option>
+              <option value="SUB_LOKET">SUB_LOKET</option>
+            </select>
+          </div>
+          <div id="counterWrap">
+            <label for="fCounter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Loket</label>
+            <input id="fCounter" type="text" placeholder="Opsional (cth: Loket A)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <button type="submit" class="py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+            Muat Rekap
+          </button>
+        </form>
+
+        <div class="flex flex-wrap gap-2 text-[11px]">
+          <button type="button" data-preset="today" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold">Hari Ini</button>
+          <button type="button" data-preset="yesterday" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold">Kemarin</button>
+          <button type="button" data-preset="week" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 font-semibold">7 Hari Terakhir</button>
+          <span id="scopeLabel" class="ml-auto text-slate-500 self-center"></span>
+        </div>
+      </section>
+
+      <!-- Totals -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Omzet Bersih</p>
+          <p id="tNet" class="text-lg md:text-xl font-black mt-1.5">-</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Pendapatan Kotor</p>
+          <p id="tGross" class="text-lg md:text-xl font-black text-slate-900 mt-1.5">-</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Total Diskon</p>
+          <p id="tDiscount" class="text-lg md:text-xl font-black text-emerald-700 mt-1.5">-</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Order</p>
+          <p id="tOrders" class="text-xl md:text-2xl font-black text-teal-800 mt-1.5">-</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Pax</p>
+          <p id="tPax" class="text-xl md:text-2xl font-black text-slate-900 mt-1.5">-</p>
+        </article>
+      </section>
+
+      <!-- Breakdowns -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Rekap per Loket & Metode Bayar</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 font-bold">Loket / Kanal</th>
+                  <th class="px-4 py-3 font-bold">Metode</th>
+                  <th class="px-4 py-3 font-bold text-right">Order</th>
+                  <th class="px-4 py-3 font-bold text-right">Pax</th>
+                  <th class="px-4 py-3 font-bold text-right">Setoran</th>
+                </tr>
+              </thead>
+              <tbody id="counterTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Rekap per Kasir</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 font-bold">Kasir</th>
+                  <th class="px-4 py-3 font-bold">Kanal</th>
+                  <th class="px-4 py-3 font-bold text-right">Order</th>
+                  <th class="px-4 py-3 font-bold text-right">Pax</th>
+                  <th class="px-4 py-3 font-bold text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="cashierTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Orders -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Rincian Transaksi Lunas (maks. 100 terbaru)</h2>
+          <span id="ordersCount" class="text-xs text-slate-500">-</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Waktu Bayar</th>
+                <th class="px-4 py-3 font-bold">Order</th>
+                <th class="px-4 py-3 font-bold">Pembeli</th>
+                <th class="px-4 py-3 font-bold">Loket / Kasir</th>
+                <th class="px-4 py-3 font-bold">Metode</th>
+                <th class="px-4 py-3 font-bold text-right">Pax</th>
+                <th class="px-4 py-3 font-bold text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET'];
+
+    function formatDateTime(val) {
+      if (!val) return '-';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(d) + ' WIB';
+    }
+
+    function csvCell(val) {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'loket',
+        active: 'rekap-shift',
+        user
+      });
+
+      const isCashier = user.role === 'LOKET_UTAMA' || user.role === 'SUB_LOKET';
+      if (isCashier) {
+        document.getElementById('channelWrap').classList.add('hidden');
+        document.getElementById('counterWrap').classList.add('hidden');
+      }
+
+      const today = getTodayWib();
+      const fFrom = document.getElementById('fFrom');
+      const fTo = document.getElementById('fTo');
+      fFrom.value = today;
+      fTo.value = today;
+
+      let lastData = null;
+
+      async function loadSummary() {
+        const alertEl = document.getElementById('alertBox');
+        alertEl.classList.add('hidden');
+        const p = new URLSearchParams();
+        if (fFrom.value) p.set('date_from', fFrom.value);
+        if (fTo.value) p.set('date_to', fTo.value);
+        if (!isCashier) {
+          const ch = document.getElementById('fChannel').value;
+          const cnt = document.getElementById('fCounter').value.trim();
+          if (ch) p.set('channel', ch);
+          if (cnt) p.set('counter_name', cnt);
+        }
+
+        try {
+          const resp = await fetch(`${API_BASE}/admin/shifts/summary?${p.toString()}`, {
+            headers: getAuthHeaders()
+          });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            alertEl.textContent = data.error || `Gagal memuat rekap shift (HTTP ${resp.status}).`;
+            alertEl.classList.remove('hidden');
+            return;
+          }
+
+          lastData = data;
+          const t = data.totals || {};
+          document.getElementById('tNet').textContent = formatRupiah(t.net_revenue || 0);
+          document.getElementById('tGross').textContent = formatRupiah(t.gross_revenue || 0);
+          document.getElementById('tDiscount').textContent = formatRupiah(t.total_discount || 0);
+          document.getElementById('tOrders').textContent = Number(t.total_orders || 0).toLocaleString('id-ID');
+          document.getElementById('tPax').textContent = Number(t.total_pax || 0).toLocaleString('id-ID');
+          document.getElementById('scopeLabel').textContent =
+            `Periode ${data.date_from} s.d. ${data.date_to} • Scope: ${data.scoped_role}`;
+
+          const byMethod = Array.isArray(data.by_counter_method) ? data.by_counter_method : [];
+          document.getElementById('counterTbody').innerHTML = byMethod.length
+            ? byMethod.map((r) => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="px-4 py-3 font-semibold text-slate-900">
+                    ${escapeHtml(r.counter_name)}
+                    <div class="text-[10px] text-slate-400">${escapeHtml(r.sales_channel)}</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(r.payment_method)}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right">${Number(r.orders_count || 0)}</td>
+                  <td class="px-4 py-3 text-right">${Number(r.total_pax || 0)}</td>
+                  <td class="px-4 py-3 text-right font-bold text-teal-800 whitespace-nowrap">${formatRupiah(r.net_revenue)}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Tidak ada data.</td></tr>';
+
+          const byCashier = Array.isArray(data.by_cashier) ? data.by_cashier : [];
+          document.getElementById('cashierTbody').innerHTML = byCashier.length
+            ? byCashier.map((r) => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="px-4 py-3 font-semibold text-slate-900">
+                    ${escapeHtml(r.cashier_name)}
+                    <div class="text-[10px] text-slate-400">${escapeHtml(r.cashier_email)}</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(r.sales_channel)}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right">${Number(r.orders_count || 0)}</td>
+                  <td class="px-4 py-3 text-right">${Number(r.total_pax || 0)}</td>
+                  <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(r.net_revenue)}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Tidak ada data.</td></tr>';
+
+          const orders = Array.isArray(data.orders) ? data.orders : [];
+          document.getElementById('ordersCount').textContent = `${orders.length} transaksi`;
+          document.getElementById('ordersTbody').innerHTML = orders.length
+            ? orders.map((o) => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="px-4 py-3 whitespace-nowrap text-slate-600">${escapeHtml(formatDateTime(o.paid_at))}</td>
+                  <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(o.order_code)}</td>
+                  <td class="px-4 py-3 text-slate-700">${escapeHtml(o.customer_name || '-')}</td>
+                  <td class="px-4 py-3 text-slate-600">
+                    <div>${escapeHtml(o.counter_name || o.sales_channel)}</div>
+                    <div class="text-[10px] text-slate-400">${escapeHtml(o.cashier_name || 'Web / Sistem')}</div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(o.payment_method)}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right">${Number(o.quantity || 0)}</td>
+                  <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(o.total_amount)}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada transaksi lunas pada periode ini.</td></tr>';
+        } catch {
+          alertEl.textContent = 'Tidak dapat terhubung ke server.';
+          alertEl.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadSummary();
+      });
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'today') {
+            fFrom.value = today;
+            fTo.value = today;
+          } else if (p === 'yesterday') {
+            const y = addDays(today, -1);
+            fFrom.value = y;
+            fTo.value = y;
+          } else if (p === 'week') {
+            fFrom.value = addDays(today, -6);
+            fTo.value = today;
+          }
+          loadSummary();
+        });
+      });
+
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const orders = lastData?.orders || [];
+        if (!orders.length) {
+          alert('Tidak ada data transaksi untuk diekspor.');
+          return;
+        }
+        const headers = [
+          'paid_at', 'order_code', 'customer_name', 'sales_channel',
+          'counter_name', 'cashier_name', 'payment_method', 'quantity', 'total_amount'
+        ];
+        const lines = [
+          headers.map(csvCell).join(','),
+          ...orders.map((r) => headers.map((h) => csvCell(r[h])).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rekap-shift-${lastData.date_from}_${lastData.date_to}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      loadSummary();
+    }
+  </script>
+</body>
+</html>

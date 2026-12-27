@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Daftar Pesanan — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p id="contextTag" class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Transaksi & Tiket</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Daftar Pesanan</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnExportCsv"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+        >
+          Ekspor CSV
+        </button>
+        <a
+          href="/admin/transaksi/tiket"
+          class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition"
+        >
+          Cari Tiket
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-4 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter Bar -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <form id="filterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div class="lg:col-span-2">
+            <label for="fSearch" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari</label>
+            <input
+              id="fSearch"
+              type="text"
+              placeholder="Order, kode pelanggan, nama, email, WA, tiket, gelang..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+
+          <div id="channelFilterWrap">
+            <label for="fChannel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kanal</label>
+            <select id="fChannel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Semua Kanal</option>
+              <option value="WEB">WEB</option>
+              <option value="LOKET_UTAMA">LOKET_UTAMA</option>
+              <option value="SUB_LOKET">SUB_LOKET</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fStatus" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status Bayar</label>
+            <select id="fStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Semua Status</option>
+              <option value="PAID">PAID</option>
+              <option value="PENDING">PENDING</option>
+              <option value="EXPIRED">EXPIRED</option>
+              <option value="FAILED">FAILED</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fType" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tipe Order</label>
+            <select id="fType" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Semua Tipe</option>
+              <option value="BUNDLING">BUNDLING</option>
+              <option value="CUSTOM">CUSTOM</option>
+            </select>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+              Terapkan
+            </button>
+            <button id="btnReset" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 transition">
+              Reset
+            </button>
+          </div>
+
+          <div class="sm:col-span-1 lg:col-span-2 grid grid-cols-2 gap-2">
+            <div>
+              <label for="fDateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kunjungan Dari</label>
+              <input id="fDateFrom" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label for="fDateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kunjungan Sampai</label>
+              <input id="fDateTo" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span id="filterInfo">Memuat data...</span>
+            <span id="maskedNotice" class="hidden px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+              Kontak pelanggan disamarkan sesuai hak akses role
+            </span>
+          </div>
+        </form>
+      </section>
+
+      <!-- Table -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Order / Tiket</th>
+                <th class="px-4 py-3 font-bold">Pelanggan</th>
+                <th class="px-4 py-3 font-bold">Kanal & Kasir</th>
+                <th class="px-4 py-3 font-bold">Tipe / Qty</th>
+                <th class="px-4 py-3 font-bold">Kunjungan</th>
+                <th class="px-4 py-3 font-bold text-right">Total</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="8" class="px-4 py-8 text-center text-slate-400">Memuat daftar pesanan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="pageInfo" class="text-slate-500">Halaman 1</span>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">
+              ← Sebelumnya
+            </button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">
+              Berikutnya →
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      formatDateOnly,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import {
+      requireStaffSession,
+      renderAdminSidebar,
+      getFromModuleParam,
+      MODULE_DEFS
+    } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = [
+      'SUPER_ADMIN',
+      'MANAJEMEN',
+      'KEUANGAN',
+      'CS_TICKETING',
+      'LOKET_UTAMA',
+      'SUB_LOKET'
+    ];
+
+    const STATUS_BADGE = {
+      PAID: 'bg-emerald-100 text-emerald-800',
+      PENDING: 'bg-amber-100 text-amber-800',
+      EXPIRED: 'bg-slate-200 text-slate-700',
+      FAILED: 'bg-rose-100 text-rose-700'
+    };
+
+    const CUSTOMER_BADGE = {
+      SUPER_ADMIN: { cls: 'bg-violet-100 text-violet-800', label: 'SUPER_ADMIN' },
+      MEMBER: { cls: 'bg-teal-100 text-teal-800', label: 'MEMBER' },
+      GUEST_BUYER: { cls: 'bg-slate-100 text-slate-600', label: 'GUEST' }
+    };
+
+    const LIMIT = 25;
+
+    function formatDateTime(val) {
+      if (!val) return '-';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(d) + ' WIB';
+    }
+
+    function csvCell(val) {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      const fromMod = getFromModuleParam('transaksi');
+      const sidebar = renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'transaksi',
+        active: 'pesanan',
+        user
+      });
+      const activeMod = sidebar?.activeModule || fromMod;
+      if (activeMod && activeMod !== 'transaksi' && MODULE_DEFS[activeMod]) {
+        document.getElementById('contextTag').textContent = `Dari ${MODULE_DEFS[activeMod].label}`;
+      }
+
+      const isCashier = user.role === 'LOKET_UTAMA' || user.role === 'SUB_LOKET';
+      if (isCashier) {
+        document.getElementById('channelFilterWrap').classList.add('hidden');
+      }
+
+      const alertEl = document.getElementById('alertBox');
+      const tbody = document.getElementById('ordersTbody');
+      const filterInfo = document.getElementById('filterInfo');
+      const pageInfo = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      let offset = 0;
+      let totalCount = 0;
+      let currentRows = [];
+      let currentPerms = {};
+
+      function buildParams(limit, currentOffset) {
+        const p = new URLSearchParams();
+        p.set('limit', String(limit));
+        p.set('offset', String(currentOffset));
+
+        const search = document.getElementById('fSearch').value.trim();
+        const channel = document.getElementById('fChannel').value;
+        const status = document.getElementById('fStatus').value;
+        const type = document.getElementById('fType').value;
+        const dateFrom = document.getElementById('fDateFrom').value;
+        const dateTo = document.getElementById('fDateTo').value;
+
+        if (search) p.set('search', search);
+        if (!isCashier && channel) p.set('channel', channel);
+        if (status) p.set('payment_status', status);
+        if (type) p.set('order_type', type);
+        if (dateFrom) p.set('date_from', dateFrom);
+        if (dateTo) p.set('date_to', dateTo);
+        return p;
+      }
+
+      function buildHistoryLookup(row) {
+        if (!row) return null;
+        if (row.lookup_key) {
+          const obj = Object.fromEntries(new URLSearchParams(row.lookup_key).entries());
+          if (Object.keys(obj).length > 0) return obj;
+        }
+        const obj = {};
+        if (row.customer_code) obj.customer_code = row.customer_code;
+        else if (row.user_id) obj.user_id = row.user_id;
+        else if (row.order_code) obj.order_code = row.order_code;
+        return Object.keys(obj).length > 0 ? obj : null;
+      }
+
+      async function loadOrders() {
+        alertEl.classList.add('hidden');
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Memuat daftar pesanan...</td></tr>';
+
+        try {
+          const qs = buildParams(LIMIT, offset).toString();
+          const resp = await fetch(`${API_BASE}/admin/orders?${qs}`, {
+            headers: getAuthHeaders()
+          });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            alertEl.textContent = data.error || `Gagal memuat pesanan (HTTP ${resp.status}).`;
+            alertEl.classList.remove('hidden');
+            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Data tidak tersedia.</td></tr>';
+            return;
+          }
+
+          currentRows = Array.isArray(data.orders) ? data.orders : [];
+          totalCount = Number(data.total_count ?? currentRows.length);
+          currentPerms = data.permissions || {};
+
+          document.getElementById('maskedNotice').classList.toggle('hidden', !currentPerms.is_masked);
+
+          const startNum = totalCount === 0 ? 0 : offset + 1;
+          const endNum = Math.min(offset + currentRows.length, totalCount);
+          filterInfo.textContent = `Menampilkan ${startNum}–${endNum} dari ${totalCount.toLocaleString('id-ID')} pesanan${isCashier ? ` (kanal ${user.role})` : ''}.`;
+
+          const page = Math.floor(offset / LIMIT) + 1;
+          const totalPages = Math.max(1, Math.ceil(totalCount / LIMIT));
+          pageInfo.textContent = `Halaman ${page} dari ${totalPages}`;
+          btnPrev.disabled = offset <= 0;
+          btnNext.disabled = offset + LIMIT >= totalCount;
+
+          if (!currentRows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada pesanan yang cocok dengan filter.</td></tr>';
+            return;
+          }
+
+          const canPrint = ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET'].includes(user.role);
+
+          tbody.innerHTML = currentRows
+            .map((o, idx) => {
+              const badge = STATUS_BADGE[o.payment_status] || 'bg-slate-100 text-slate-700';
+              const custBadge = CUSTOMER_BADGE[o.customer_type] || CUSTOMER_BADGE.GUEST_BUYER;
+              const lookupCode = o.ticket_code || o.order_code;
+              return `
+                <tr class="hover:bg-slate-50/80 transition align-top">
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <div class="font-mono font-bold text-slate-900">${escapeHtml(o.order_code)}</div>
+                    <div class="font-mono text-[11px] text-teal-700">${escapeHtml(o.ticket_code || 'Belum terbit')}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatDateTime(o.created_at))}</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-slate-900">${escapeHtml(o.customer_name || '-')}</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${custBadge.cls}">
+                        ${escapeHtml(custBadge.label)}
+                      </span>
+                    </div>
+                    ${o.customer_code ? `<div class="font-mono text-[10px] text-slate-400">${escapeHtml(o.customer_code)}</div>` : ''}
+                    <div class="text-[11px] text-slate-500">${escapeHtml(o.customer_email || '-')}</div>
+                    <div class="text-[11px] text-slate-400">${escapeHtml(o.customer_phone || '-')}</div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(o.sales_channel)}</span>
+                    ${o.counter_name ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(o.counter_name)}</div>` : ''}
+                    ${o.cashier_name ? `<div class="text-[10px] text-slate-400">Kasir: ${escapeHtml(o.cashier_name)}</div>` : ''}
+                    ${o.pos_payment_method ? `<div class="text-[10px] font-semibold text-teal-700">${escapeHtml(o.pos_payment_method)}</div>` : ''}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-bold text-slate-800">${escapeHtml(o.order_type)}</span>
+                      ${o.is_addon ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">ADD-ON</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-500">${Number(o.quantity || 0)} pax</div>
+                    ${o.promo_code ? `<div class="text-[10px] font-mono text-emerald-700">Promo: ${escapeHtml(o.promo_code)}</div>` : ''}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <div class="font-semibold text-slate-800">${escapeHtml(formatDateOnly(o.active_visit_date || o.visit_date) || '-')}</div>
+                    ${
+                      o.active_visit_date && o.active_visit_date !== o.visit_date
+                        ? `<div class="text-[10px] text-amber-700">Awal: ${escapeHtml(formatDateOnly(o.visit_date))}</div>`
+                        : ''
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <div class="font-bold text-slate-900">${formatRupiah(o.total_amount)}</div>
+                    ${
+                      Number(o.discount_amount || 0) > 0
+                        ? `<div class="text-[10px] text-emerald-700">-${formatRupiah(o.discount_amount)}</div>`
+                        : ''
+                    }
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${escapeHtml(o.payment_status)}</span>
+                    ${o.ticket_status ? `<div class="text-[10px] text-slate-500 mt-1">${escapeHtml(o.ticket_status)}</div>` : ''}
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <div class="inline-flex flex-col sm:flex-row gap-1.5">
+                      ${
+                        o.ticket_code
+                          ? `<a href="/admin/transaksi/tiket?code=${encodeURIComponent(lookupCode)}&from=transaksi" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 text-center">Tiket</a>`
+                          : ''
+                      }
+                      ${
+                        o.ticket_code && canPrint
+                          ? `<a href="/admin/loket/cetak-gelang?code=${encodeURIComponent(lookupCode)}&from=transaksi" class="px-2.5 py-1.5 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-[11px] font-bold text-teal-800 text-center">Gelang</a>`
+                          : ''
+                      }
+                      <button
+                        type="button"
+                        data-hist-idx="${idx}"
+                        class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold"
+                      >
+                        Riwayat
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        } catch {
+          alertEl.textContent = 'Tidak dapat terhubung ke server.';
+          alertEl.classList.remove('hidden');
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Gagal memuat data.</td></tr>';
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        offset = 0;
+        loadOrders();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        document.getElementById('filterForm').reset();
+        offset = 0;
+        loadOrders();
+      });
+
+      btnPrev.addEventListener('click', () => {
+        offset = Math.max(0, offset - LIMIT);
+        loadOrders();
+      });
+
+      btnNext.addEventListener('click', () => {
+        if (offset + LIMIT < totalCount) {
+          offset += LIMIT;
+          loadOrders();
+        }
+      });
+
+      tbody.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-hist-idx]');
+        if (!btn) return;
+        const row = currentRows[Number(btn.dataset.histIdx)];
+        const query = buildHistoryLookup(row);
+        if (!query) return;
+        openCustomerHistoryDrawer({ query, from: 'transaksi', user });
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', async () => {
+        const btn = document.getElementById('btnExportCsv');
+        btn.disabled = true;
+        btn.textContent = 'Menyiapkan...';
+        try {
+          const qs = buildParams(500, 0).toString();
+          const resp = await fetch(`${API_BASE}/admin/orders?${qs}`, {
+            headers: getAuthHeaders()
+          });
+          if (!resp.ok) {
+            alert('Gagal mengekspor data pesanan.');
+            return;
+          }
+          const data = await resp.json();
+          const rows = Array.isArray(data.orders) ? data.orders : [];
+          if (!rows.length) {
+            alert('Tidak ada data untuk diekspor.');
+            return;
+          }
+
+          const headers = [
+            'order_code', 'ticket_code', 'customer_code', 'customer_type', 'customer_name',
+            'customer_email', 'customer_phone', 'sales_channel', 'counter_name',
+            'cashier_name', 'pos_payment_method', 'order_type', 'is_addon', 'promo_code',
+            'visit_date', 'active_visit_date', 'quantity', 'subtotal_amount',
+            'discount_amount', 'total_amount', 'payment_status', 'ticket_status', 'created_at'
+          ];
+          const lines = [
+            headers.map(csvCell).join(','),
+            ...rows.map((r) => headers.map((h) => csvCell(r[h])).join(','))
+          ];
+          const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pesanan-wisata-terusan-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Ekspor CSV';
+        }
+      });
+
+      loadOrders();
+    }
+  </script>
+</body>
+</html>

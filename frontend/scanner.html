@@ -3,58 +3,792 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Petugas Scanner QR</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>Portal Petugas Scanner QR — Wisata Terusan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
-<body class="bg-slate-900 text-white min-h-screen p-4">
-  <div class="max-w-md mx-auto space-y-4">
-    <div class="flex justify-between items-center">
-      <h1 class="text-lg font-bold">Portal Petugas Scanner</h1>
-      <a href="/index.html" class="text-xs text-teal-300 underline">Beranda</a>
+<body class="bg-[#F0F9FF] text-slate-900 min-h-screen font-sans">
+  <!-- Navbar Responsif + Hamburger -->
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-2xl bg-white text-[#46A302] font-black text-sm flex items-center justify-center border-b-2 border-emerald-200 shrink-0">
+          QR
+        </span>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">Portal Petugas Scanner</h1>
+          <p id="scannerUserBadge" class="hidden text-[11px] font-bold text-emerald-50 truncate"></p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <div class="hidden sm:flex items-center gap-1.5 text-xs font-extrabold shrink-0">
+        <a id="linkMonitoringGerbang" href="/admin/gerbang/" class="hidden px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Monitoring</a>
+        <a id="linkBackAdmin" href="/admin" class="hidden px-2.5 py-1.5 rounded-xl bg-[#F59E0B] text-amber-950 border-b-2 border-amber-700 transition">Home Portal</a>
+        <a href="/" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Beranda</a>
+        <button id="btnScannerLogout" type="button" class="hidden px-2.5 py-1.5 bg-rose-500 hover:bg-rose-600 rounded-xl text-white border-b-2 border-rose-700 transition">Keluar</button>
+      </div>
+
+      <!-- Mobile Hamburger -->
+      <button id="btnMobileMenu" type="button" aria-label="Buka menu" aria-expanded="false" class="sm:hidden p-2 rounded-xl bg-white/20 hover:bg-white/30 transition shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
     </div>
 
-    <div class="bg-slate-800 p-4 rounded-xl space-y-2">
-      <label class="block text-xs text-slate-300">Pilih Pos Wahana Bertugas</label>
-      <select id="attractionSelect" class="w-full bg-slate-700 rounded-lg px-3 py-2 text-sm"></select>
+    <!-- Mobile Dropdown -->
+    <nav id="mobileMenu" class="hidden sm:hidden max-w-lg mx-auto px-4 pb-3 pt-1 border-t border-white/20 space-y-1.5 text-xs font-extrabold bg-[#4FB802]">
+      <a id="mLinkMonitoringGerbang" href="/admin/gerbang/" class="hidden block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Monitoring Gerbang</a>
+      <a id="mLinkBackAdmin" href="/admin" class="hidden block px-3 py-2 rounded-xl bg-[#F59E0B] text-amber-950">Home Portal</a>
+      <a href="/" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Beranda</a>
+      <button id="mBtnScannerLogout" type="button" class="hidden w-full text-left px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white">Keluar</button>
+    </nav>
+  </header>
+
+  <main class="max-w-lg mx-auto p-4 pb-10 space-y-4">
+    <!-- Tab Switcher -->
+    <div class="grid grid-cols-2 gap-1.5 bg-white border-2 border-slate-200 p-1.5 rounded-2xl text-xs font-extrabold shadow-sm">
+      <button id="tabScan" type="button" class="py-2.5 rounded-xl bg-[#1CB0F6] text-white border-b-2 border-[#1279AB] transition">Kamera &amp; Upload</button>
+      <button id="tabHistory" type="button" class="py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition">Riwayat Scan Saya</button>
     </div>
 
-    <div id="reader" class="bg-black rounded-xl overflow-hidden"></div>
-    <div id="resultBanner" class="hidden p-4 rounded-xl text-center font-bold"></div>
-  </div>
+    <div id="panelScan" class="space-y-4">
+      <!-- Pilih Lokasi Wisata & Pos Wahana (Cascading) -->
+      <div class="bg-white border-2 border-slate-200 p-4 rounded-3xl shadow-sm space-y-3">
+        <div>
+          <label for="locationSelect" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">1. Pilih Lokasi Wisata</label>
+          <select id="locationSelect" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[#1CB0F6] transition">
+            <option value="">Memuat lokasi...</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="attractionSelect" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">2. Pilih Pos Wahana Bertugas</label>
+          <select id="attractionSelect" disabled class="w-full bg-slate-100 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-500 focus:outline-none focus:border-[#1CB0F6] transition disabled:cursor-not-allowed">
+            <option value="">Pilih lokasi wisata terlebih dahulu</option>
+          </select>
+        </div>
+
+        <p class="text-[11px] font-semibold text-[#1279AB]">
+          Pindai <strong>QR Sub / Barcode Gelang Peserta</strong> (bukan QR Master).
+        </p>
+      </div>
+
+      <!-- Kamera Live -->
+      <div class="bg-white border-2 border-slate-200 p-4 rounded-3xl shadow-sm space-y-3">
+        <div id="reader" class="bg-slate-900 rounded-2xl overflow-hidden min-h-[200px] flex items-center justify-center text-xs text-slate-300 text-center p-4">
+          Kamera belum aktif. Tekan "Mulai Kamera" atau unggah gambar gelang.
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnStartCam" type="button" class="flex-1 py-2.5 rounded-2xl bg-[#1CB0F6] hover:bg-[#1899D6] text-white text-xs font-extrabold border-b-4 border-[#1279AB] active:border-b-2 transition">
+            Mulai Kamera
+          </button>
+          <button id="btnStopCam" type="button" class="hidden flex-1 py-2.5 rounded-2xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-extrabold border-b-4 border-slate-800 active:border-b-2 transition">
+            Hentikan Kamera
+          </button>
+        </div>
+        <p id="camStatus" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-xl p-2.5"></p>
+      </div>
+
+      <!-- Upload / Drop Gambar Gelang -->
+      <div id="dropZone" class="bg-white border-2 border-dashed border-sky-300 hover:border-[#1CB0F6] hover:bg-sky-50/40 transition rounded-3xl p-5 text-center space-y-2 cursor-pointer shadow-sm">
+        <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+        <p class="text-xs font-extrabold text-slate-900">Upload / Seret Gambar Gelang atau QR</p>
+        <p class="text-[11px] text-slate-500">Otomatis memotong area QR &amp; Barcode gelang (240 × 25 mm) jika gambar terlalu lebar.</p>
+        <button id="btnPickFile" type="button" class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-xs font-extrabold text-[#1279AB] border border-sky-300 transition">
+          Pilih File Gambar
+        </button>
+        <p id="fileScanStatus" class="hidden text-[11px] font-bold pt-1"></p>
+      </div>
+
+      <!-- Input Manual / USB Barcode Gun -->
+      <form id="manualScanForm" class="bg-white border-2 border-slate-200 p-4 rounded-3xl shadow-sm space-y-2">
+        <label for="manualCodeInput" class="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Input Manual / Barcode Gun (USB/Bluetooth)</label>
+        <div class="flex gap-2">
+          <input id="manualCodeInput" type="text" placeholder="Contoh: BD-20261226-XXXX-01" class="flex-1 bg-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold uppercase focus:outline-none focus:border-[#58CC02] transition" />
+          <button id="btnManualValidate" type="submit" class="px-5 py-2.5 rounded-xl bg-[#58CC02] hover:bg-[#4FB802] text-white text-xs font-extrabold border-b-4 border-[#46A302] active:border-b-2 shrink-0 transition">
+            Cek
+          </button>
+        </div>
+      </form>
+
+      <div id="resultBanner" class="hidden p-4 rounded-2xl border-b-4 text-center font-extrabold text-sm text-white shadow-md"></div>
+    </div>
+
+    <!-- Panel Riwayat -->
+    <div id="panelHistory" class="hidden bg-white border-2 border-slate-200 p-4 rounded-3xl shadow-sm space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="font-extrabold text-sm text-slate-900">Riwayat Scan Saya</h2>
+        <button id="btnRefreshHistory" type="button" class="text-xs font-extrabold text-[#1CB0F6] hover:underline">Muat ulang</button>
+      </div>
+
+      <!-- Filter Lokasi, Pos & Rentang Tanggal -->
+      <div class="bg-slate-50 border-2 border-slate-200 p-3 rounded-2xl space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="historyLocationFilter" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Lokasi Wisata</label>
+            <select id="historyLocationFilter" class="w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#1CB0F6]">
+              <option value="">Semua Lokasi</option>
+            </select>
+          </div>
+          <div>
+            <label for="historyAttractionFilter" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Pos Wahana</label>
+            <select id="historyAttractionFilter" class="w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#1CB0F6]">
+              <option value="">Semua Pos Wahana</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="historyDateFrom" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Tanggal Awal</label>
+            <input id="historyDateFrom" type="date" class="w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-[#1CB0F6]" />
+          </div>
+          <div>
+            <label for="historyDateTo" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Tanggal Akhir</label>
+            <input id="historyDateTo" type="date" class="w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-[#1CB0F6]" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <span id="historyFilterHint" class="text-[10px] font-semibold text-slate-500">Kosongkan tanggal akhir untuk memfilter 1 hari.</span>
+          <div class="flex gap-1.5 shrink-0">
+            <button id="btnResetHistoryFilter" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-extrabold text-slate-600 hover:bg-slate-100">Reset</button>
+            <button id="btnApplyHistoryFilter" type="button" class="px-3 py-1.5 rounded-xl bg-[#1CB0F6] text-white text-[11px] font-extrabold border-b-2 border-[#1279AB]">Terapkan</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="myScanLogs" class="space-y-2 text-xs max-h-96 overflow-y-auto"></div>
+    </div>
+
+    <div id="fileReaderTemp" class="hidden"></div>
+  </main>
+
+  <script>
+    const btnMenu = document.getElementById('btnMobileMenu');
+    const mobileMenu = document.getElementById('mobileMenu');
+    btnMenu.onclick = () => {
+      const isHidden = mobileMenu.classList.toggle('hidden');
+      btnMenu.setAttribute('aria-expanded', String(!isHidden));
+    };
+  </script>
 
   <script type="module">
-    import { API_BASE, getAuthHeaders } from './assets/js/app.js';
+    import { API_BASE, getAuthHeaders, getStoredUser, clearAuthSession, escapeHtml } from '/assets/js/app.js';
 
-    async function loadAttractions() {
-      const resp = await fetch(`${API_BASE}/catalog`);
-      const data = await resp.json();
-      const sel = document.getElementById('attractionSelect');
-      sel.innerHTML = data.attractions.map(a => `<option value="${a.id}">${a.location_name} — ${a.name}</option>`).join('');
-    }
+    const user = getStoredUser();
+    if (!user || !['SCANNER', 'SUPER_ADMIN'].includes(user.role)) {
+      window.location.href = '/admin-login';
+    } else {
+      const badge = document.getElementById('scannerUserBadge');
+      badge.textContent = `${user.full_name} (${user.role})`;
+      badge.classList.remove('hidden');
 
-    async function validateScan(decodedText) {
-      const attraction_id = document.getElementById('attractionSelect').value;
-      const resp = await fetch(`${API_BASE}/scanner/validate`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ qr_token: decodedText, attraction_id })
-      });
-      const data = await resp.json();
-      const banner = document.getElementById('resultBanner');
-      banner.classList.remove('hidden', 'bg-emerald-600', 'bg-rose-600');
-      if (resp.ok && data.valid) {
-        banner.classList.add('bg-emerald-600');
-        banner.textContent = `AKSES DITERIMA: ${data.customer_name} (${data.total_pax} pax)`;
-      } else {
-        banner.classList.add('bg-rose-600');
-        banner.textContent = `DITOLAK: ${data.reason || data.error}`;
+      if (user.role === 'SUPER_ADMIN') {
+        document.getElementById('linkMonitoringGerbang').classList.remove('hidden');
+        document.getElementById('linkBackAdmin').classList.remove('hidden');
+        document.getElementById('mLinkMonitoringGerbang').classList.remove('hidden');
+        document.getElementById('mLinkBackAdmin').classList.remove('hidden');
       }
-    }
 
-    loadAttractions();
-    const scanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
-    scanner.render((decodedText) => validateScan(decodedText));
+      const tabScan = document.getElementById('tabScan');
+      const tabHistory = document.getElementById('tabHistory');
+      const panelScan = document.getElementById('panelScan');
+      const panelHistory = document.getElementById('panelHistory');
+      const locationSelect = document.getElementById('locationSelect');
+      const attractionSelect = document.getElementById('attractionSelect');
+      const historyLocationFilter = document.getElementById('historyLocationFilter');
+      const historyAttractionFilter = document.getElementById('historyAttractionFilter');
+      const historyDateFrom = document.getElementById('historyDateFrom');
+      const historyDateTo = document.getElementById('historyDateTo');
+      const btnStartCam = document.getElementById('btnStartCam');
+      const btnStopCam = document.getElementById('btnStopCam');
+      const camStatus = document.getElementById('camStatus');
+      const readerEl = document.getElementById('reader');
+      const dropZone = document.getElementById('dropZone');
+      const imageFileInput = document.getElementById('imageFileInput');
+      const btnPickFile = document.getElementById('btnPickFile');
+      const fileScanStatus = document.getElementById('fileScanStatus');
+      const resultBanner = document.getElementById('resultBanner');
+
+      let catalogLocations = [];
+      let catalogAttractions = [];
+
+      let html5Qrcode = null;
+      let fileScanner = null;
+      let cameraRunning = false;
+      let isValidating = false;
+      let lastDecoded = '';
+      let lastDecodedAt = 0;
+      const SCAN_COOLDOWN_MS = 3000;
+
+      function getScannerConfig() {
+        const cfg = {
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        };
+        if (typeof window.Html5QrcodeSupportedFormats !== 'undefined') {
+          cfg.formatsToSupport = [
+            window.Html5QrcodeSupportedFormats.QR_CODE,
+            window.Html5QrcodeSupportedFormats.CODE_128
+          ];
+        }
+        return cfg;
+      }
+
+      function ensureInstances() {
+        if (typeof window.Html5Qrcode === 'undefined') {
+          return false;
+        }
+        if (!html5Qrcode) {
+          html5Qrcode = new window.Html5Qrcode('reader', getScannerConfig());
+        }
+        if (!fileScanner) {
+          fileScanner = new window.Html5Qrcode('fileReaderTemp', getScannerConfig());
+        }
+        return true;
+      }
+
+      function showBanner(text, type) {
+        resultBanner.classList.remove(
+          'hidden',
+          'bg-[#58CC02]', 'border-[#46A302]',
+          'bg-[#F59E0B]', 'border-amber-700',
+          'bg-rose-500', 'border-rose-700'
+        );
+        if (type === 'ok') resultBanner.classList.add('bg-[#58CC02]', 'border-[#46A302]');
+        else if (type === 'warn') resultBanner.classList.add('bg-[#F59E0B]', 'border-amber-700');
+        else resultBanner.classList.add('bg-rose-500', 'border-rose-700');
+        resultBanner.textContent = text;
+      }
+
+      function setFileStatus(msg, colorClass = 'text-slate-600') {
+        fileScanStatus.className = `text-[11px] font-bold pt-1 ${colorClass}`;
+        fileScanStatus.textContent = msg;
+        fileScanStatus.classList.remove('hidden');
+      }
+
+      function setCamStatus(msg) {
+        if (!msg) {
+          camStatus.classList.add('hidden');
+          camStatus.textContent = '';
+          return;
+        }
+        camStatus.textContent = msg;
+        camStatus.classList.remove('hidden');
+      }
+
+      async function stopCamera() {
+        if (html5Qrcode && cameraRunning) {
+          try {
+            await html5Qrcode.stop();
+          } catch {
+            // abaikan error stop jika stream sudah terputus
+          }
+        }
+        cameraRunning = false;
+        btnStopCam.classList.add('hidden');
+        btnStartCam.classList.remove('hidden');
+      }
+
+      async function startCamera() {
+        if (!ensureInstances()) {
+          setCamStatus('Library kamera gagal dimuat. Gunakan input manual atau muat ulang halaman.');
+          return;
+        }
+        if (cameraRunning) return;
+        setCamStatus('');
+        try {
+          readerEl.textContent = '';
+          const config = {
+            fps: 10,
+            qrbox: (viewfinderWidth, viewfinderHeight) => ({
+              width: Math.max(180, Math.min(300, Math.floor(viewfinderWidth * 0.85))),
+              height: Math.max(120, Math.min(200, Math.floor(viewfinderHeight * 0.65)))
+            }),
+            aspectRatio: 1.5
+          };
+          await html5Qrcode.start({ facingMode: 'environment' }, config, (decodedText) => {
+            validateScan(decodedText);
+          });
+          cameraRunning = true;
+          btnStartCam.classList.add('hidden');
+          btnStopCam.classList.remove('hidden');
+        } catch (err) {
+          cameraRunning = false;
+          setCamStatus(`Kamera tidak dapat dijalankan (${err?.message || 'izin ditolak / tidak tersedia'}). Anda tetap bisa upload gambar atau input manual.`);
+        }
+      }
+
+      btnStartCam.onclick = startCamera;
+      btnStopCam.onclick = stopCamera;
+
+      const doLogout = async () => {
+        await stopCamera();
+        clearAuthSession();
+        window.location.href = '/admin-login';
+      };
+
+      const btnOut = document.getElementById('btnScannerLogout');
+      const mBtnOut = document.getElementById('mBtnScannerLogout');
+      btnOut.classList.remove('hidden');
+      mBtnOut.classList.remove('hidden');
+      btnOut.onclick = doLogout;
+      mBtnOut.onclick = doLogout;
+
+      window.addEventListener('pagehide', () => {
+        stopCamera();
+      });
+
+      tabScan.onclick = () => {
+        panelScan.classList.remove('hidden');
+        panelHistory.classList.add('hidden');
+        tabScan.className = 'py-2.5 rounded-xl bg-[#1CB0F6] text-white border-b-2 border-[#1279AB] transition';
+        tabHistory.className = 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
+      };
+
+      tabHistory.onclick = async () => {
+        await stopCamera();
+        panelScan.classList.add('hidden');
+        panelHistory.classList.remove('hidden');
+        tabHistory.className = 'py-2.5 rounded-xl bg-[#1CB0F6] text-white border-b-2 border-[#1279AB] transition';
+        tabScan.className = 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
+        loadMyScanLogs();
+      };
+
+      function handleUnauthorized(resp) {
+        if (resp.status === 401) {
+          stopCamera();
+          clearAuthSession();
+          window.location.href = '/admin-login';
+          return true;
+        }
+        return false;
+      }
+
+      function formatWibDateTime(val) {
+        if (!val) return '-';
+        return new Date(val).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+      }
+
+      function renderAttractionDropdownForScan(locationId) {
+        if (!locationId) {
+          attractionSelect.innerHTML = '<option value="">Pilih lokasi wisata terlebih dahulu</option>';
+          attractionSelect.disabled = true;
+          attractionSelect.className = 'w-full bg-slate-100 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-500 focus:outline-none focus:border-[#1CB0F6] transition disabled:cursor-not-allowed';
+          return;
+        }
+
+        const filtered = catalogAttractions.filter((a) => String(a.location_id) === String(locationId));
+        attractionSelect.disabled = false;
+        attractionSelect.className = 'w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-[#1CB0F6] transition';
+
+        if (!filtered.length) {
+          attractionSelect.innerHTML = '<option value="">Belum ada pos wahana aktif di lokasi ini</option>';
+          return;
+        }
+
+        attractionSelect.innerHTML = filtered
+          .map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`)
+          .join('');
+      }
+
+      function renderHistoryAttractionOptions(locationId, preserveValue = '') {
+        const list = locationId
+          ? catalogAttractions.filter((a) => String(a.location_id) === String(locationId))
+          : catalogAttractions;
+
+        historyAttractionFilter.innerHTML =
+          '<option value="">Semua Pos Wahana</option>' +
+          list.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+
+        if (preserveValue && list.some((a) => String(a.id) === String(preserveValue))) {
+          historyAttractionFilter.value = preserveValue;
+        } else {
+          historyAttractionFilter.value = '';
+        }
+      }
+
+      locationSelect.addEventListener('change', () => {
+        renderAttractionDropdownForScan(locationSelect.value);
+      });
+
+      historyLocationFilter.addEventListener('change', () => {
+        renderHistoryAttractionOptions(historyLocationFilter.value);
+        loadMyScanLogs();
+      });
+
+      historyAttractionFilter.addEventListener('change', () => {
+        loadMyScanLogs();
+      });
+
+      async function loadMyScanLogs() {
+        const box = document.getElementById('myScanLogs');
+        box.innerHTML = '<p class="text-slate-500 font-semibold">Memuat riwayat...</p>';
+
+        const params = new URLSearchParams();
+        if (historyLocationFilter.value) params.set('location_id', historyLocationFilter.value);
+        if (historyAttractionFilter.value) params.set('attraction_id', historyAttractionFilter.value);
+        if (historyDateFrom.value) params.set('date_from', historyDateFrom.value);
+        if (historyDateTo.value) params.set('date_to', historyDateTo.value);
+
+        const qs = params.toString();
+        const url = qs ? `${API_BASE}/admin/scan-logs?${qs}` : `${API_BASE}/admin/scan-logs`;
+
+        try {
+          const resp = await fetch(url, { headers: getAuthHeaders() });
+          if (handleUnauthorized(resp)) return;
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            box.innerHTML = `<p class="text-rose-600 font-bold">${escapeHtml(data.error || 'Gagal memuat riwayat.')}</p>`;
+            return;
+          }
+          const rows = data.scan_logs || [];
+          box.innerHTML = rows.length
+            ? rows
+                .map(
+                  (s) => `
+                    <div class="bg-slate-50 border-2 border-slate-200 p-3 rounded-2xl flex justify-between items-start gap-2">
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(s.holder_name || '-')} (${escapeHtml(s.unit_code || '-')})</div>
+                        <div class="text-slate-600 font-medium">${escapeHtml(s.location_name || '-')} — ${escapeHtml(s.attraction_name || '-')}</div>
+                        <div class="text-[10px] text-slate-400 font-semibold">${escapeHtml(formatWibDateTime(s.scanned_at))} WIB</div>
+                      </div>
+                      <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        s.scan_result === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-700 border border-rose-300'
+                      }">${escapeHtml(s.scan_result)}</span>
+                    </div>`
+                )
+                .join('')
+            : '<p class="text-slate-400 font-semibold text-center py-6">Tidak ada riwayat scan sesuai filter.</p>';
+        } catch {
+          box.innerHTML = '<p class="text-rose-600 font-bold">Gagal terhubung ke server.</p>';
+        }
+      }
+
+      document.getElementById('btnRefreshHistory').onclick = loadMyScanLogs;
+      document.getElementById('btnApplyHistoryFilter').onclick = loadMyScanLogs;
+      document.getElementById('btnResetHistoryFilter').onclick = () => {
+        historyLocationFilter.value = '';
+        renderHistoryAttractionOptions('');
+        historyDateFrom.value = '';
+        historyDateTo.value = '';
+        loadMyScanLogs();
+      };
+
+      async function loadCatalogOptions() {
+        try {
+          const resp = await fetch(`${API_BASE}/catalog`);
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            locationSelect.innerHTML = '<option value="">Gagal memuat daftar lokasi</option>';
+            return;
+          }
+          catalogLocations = data.locations || [];
+          catalogAttractions = data.attractions || [];
+
+          if (!catalogLocations.length) {
+            locationSelect.innerHTML = '<option value="">Belum ada lokasi wisata aktif</option>';
+            renderAttractionDropdownForScan('');
+            return;
+          }
+
+          locationSelect.innerHTML =
+            '<option value="">-- Pilih Lokasi Wisata --</option>' +
+            catalogLocations
+              .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
+              .join('');
+
+          historyLocationFilter.innerHTML =
+            '<option value="">Semua Lokasi</option>' +
+            catalogLocations
+              .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
+              .join('');
+
+          renderAttractionDropdownForScan('');
+          renderHistoryAttractionOptions('');
+        } catch {
+          locationSelect.innerHTML = '<option value="">Gagal terhubung ke server</option>';
+        }
+      }
+
+      async function validateScan(decodedText, { bypassCooldown = false } = {}) {
+        const cleanCode = String(decodedText || '').trim();
+        if (!cleanCode) return;
+
+        if (!locationSelect.value) {
+          showBanner('Pilih lokasi wisata terlebih dahulu.', 'warn');
+          return;
+        }
+        const attraction_id = attractionSelect.value;
+        if (!attraction_id) {
+          showBanner('Pilih pos wahana bertugas terlebih dahulu.', 'warn');
+          return;
+        }
+
+        const now = Date.now();
+        if (isValidating) return;
+        if (!bypassCooldown && cleanCode === lastDecoded && now - lastDecodedAt < SCAN_COOLDOWN_MS) return;
+
+        isValidating = true;
+        lastDecoded = cleanCode;
+        lastDecodedAt = now;
+
+        try {
+          const resp = await fetch(`${API_BASE}/scanner/validate`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ qr_token: cleanCode, attraction_id })
+          });
+          if (handleUnauthorized(resp)) return;
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok && data.valid) {
+            showBanner(`AKSES DITERIMA: ${data.holder_name} (${data.unit_code}) — ${data.attraction_name}`, 'ok');
+          } else {
+            if (resp.status >= 500) {
+              lastDecoded = '';
+              lastDecodedAt = 0;
+            }
+            showBanner(`DITOLAK: ${data.reason || data.error || 'Tiket tidak valid.'}`, 'err');
+          }
+        } catch {
+          lastDecoded = '';
+          lastDecodedAt = 0;
+          showBanner('Gagal terhubung ke server. Periksa koneksi internet.', 'err');
+        } finally {
+          isValidating = false;
+        }
+      }
+
+      // ===== SMART IMAGE DECODER (Mendukung Wristband 240 × 25 mm & QR/Barcode) =====
+      function isUnitCodeLike(raw) {
+        const s = String(raw || '').trim();
+        if (!s || /^https?:\/\//i.test(s) || s.includes('token=')) return false;
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]+$/i.test(s)) return false;
+        return /^[A-Z0-9-]{6,60}$/i.test(s);
+      }
+
+      function renderCropCanvas(img, rx, ry, rw, rh, { pad = 32, minW = 420, maxW = 1400, mode = 'raw' } = {}) {
+        const sx = Math.max(0, Math.floor(img.naturalWidth * rx));
+        const sy = Math.max(0, Math.floor(img.naturalHeight * ry));
+        const sw = Math.max(1, Math.min(img.naturalWidth - sx, Math.ceil(img.naturalWidth * rw)));
+        const sh = Math.max(1, Math.min(img.naturalHeight - sy, Math.ceil(img.naturalHeight * rh)));
+
+        let scale = 1;
+        if (sw < minW) scale = minW / sw;
+        if (sw * scale > maxW) scale = maxW / sw;
+        scale = Math.min(scale, 5);
+
+        const dw = Math.max(1, Math.round(sw * scale));
+        const dh = Math.max(1, Math.round(sh * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = dw + pad * 2;
+        canvas.height = dh + pad * 2;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = mode !== 'raw';
+        ctx.drawImage(img, sx, sy, sw, sh, pad, pad, dw, dh);
+
+        if (mode === 'bin150' || mode === 'bin185') {
+          const threshold = mode === 'bin150' ? 150 : 185;
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const v = lum < threshold ? 0 : 255;
+            d[i] = v;
+            d[i + 1] = v;
+            d[i + 2] = v;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } else if (mode === 'gray') {
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = Math.min(255, Math.max(0, Math.round((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - 128) * 1.45 + 128)));
+            d[i] = lum;
+            d[i + 1] = lum;
+            d[i + 2] = lum;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        return canvas;
+      }
+
+      async function canvasToFile(canvas) {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) return null;
+        return new File([blob], 'scan-crop.png', { type: 'image/png' });
+      }
+
+      async function tryDecodeWithNativeDetector(detector, canvas) {
+        if (!detector) return [];
+        try {
+          const found = await detector.detect(canvas);
+          return (found || []).map((f) => String(f.rawValue || '').trim()).filter(Boolean);
+        } catch {
+          return [];
+        }
+      }
+
+      async function tryDecodeWithZxing(canvas) {
+        if (!fileScanner) return null;
+        const fileObj = await canvasToFile(canvas);
+        if (!fileObj) return null;
+        try {
+          const decoded = await fileScanner.scanFile(fileObj, false);
+          return String(decoded || '').trim() || null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function decodeImageSmart(file) {
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error('File gambar tidak valid.'));
+            el.src = objectUrl;
+          });
+
+          const detector =
+            'BarcodeDetector' in window
+              ? new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] })
+              : null;
+
+          const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+          const candidates = [];
+
+          if (ratio >= 2.2) {
+            candidates.push(
+              { label: 'Area scan kanan gelang', rx: 0.72, ry: 0.04, rw: 0.28, rh: 0.92, mode: 'raw', minW: 700 },
+              { label: 'QR Sub Custom', rx: 0.75, ry: 0.08, rw: 0.11, rh: 0.84, mode: 'raw', minW: 420 },
+              { label: 'QR Sub Bundling', rx: 0.80, ry: 0.04, rw: 0.10, rh: 0.92, mode: 'raw', minW: 420 },
+              { label: 'Barcode Sub Custom', rx: 0.82, ry: 0.10, rw: 0.175, rh: 0.80, mode: 'raw', minW: 700 },
+              { label: 'Barcode Sub Bundling', rx: 0.865, ry: 0.06, rw: 0.132, rh: 0.88, mode: 'raw', minW: 700 },
+              { label: 'Area kanan kontras tinggi', rx: 0.72, ry: 0.04, rw: 0.28, rh: 0.92, mode: 'bin150', minW: 900 },
+              { label: 'QR Sub Custom (kontras)', rx: 0.75, ry: 0.08, rw: 0.11, rh: 0.84, mode: 'bin185', minW: 480 },
+              { label: 'QR Sub Bundling (kontras)', rx: 0.80, ry: 0.04, rw: 0.10, rh: 0.92, mode: 'bin185', minW: 480 },
+              { label: 'Barcode Sub Custom (kontras)', rx: 0.82, ry: 0.10, rw: 0.175, rh: 0.80, mode: 'gray', minW: 800 },
+              { label: 'Barcode Sub Bundling (kontras)', rx: 0.865, ry: 0.06, rw: 0.132, rh: 0.88, mode: 'bin150', minW: 800 }
+            );
+          }
+
+          candidates.push(
+            { label: 'Gambar penuh', rx: 0, ry: 0, rw: 1, rh: 1, mode: 'raw', minW: 480 },
+            { label: 'Gambar penuh (kontras)', rx: 0, ry: 0, rw: 1, rh: 1, mode: 'gray', minW: 600 },
+            { label: 'Gambar penuh (biner)', rx: 0, ry: 0, rw: 1, rh: 1, mode: 'bin150', minW: 720 }
+          );
+
+          if (ratio < 2.2) {
+            candidates.push(
+              { label: 'Area bawah screenshot', rx: 0.0, ry: 0.45, rw: 1.0, rh: 0.55, mode: 'raw', minW: 520 },
+              { label: 'Area tengah screenshot', rx: 0.1, ry: 0.20, rw: 0.8, rh: 0.60, mode: 'raw', minW: 520 },
+              { label: 'Area kanan screenshot', rx: 0.55, ry: 0.0, rw: 0.45, rh: 1.0, mode: 'raw', minW: 520 }
+            );
+          }
+
+          let fallbackMatch = null;
+          for (const c of candidates) {
+            const canvas = renderCropCanvas(img, c.rx, c.ry, c.rw, c.rh, {
+              pad: 32,
+              minW: c.minW,
+              maxW: 1400,
+              mode: c.mode
+            });
+
+            const nativeValues = await tryDecodeWithNativeDetector(detector, canvas);
+            for (const val of nativeValues) {
+              if (isUnitCodeLike(val)) return { value: val, label: c.label };
+              if (!fallbackMatch) fallbackMatch = { value: val, label: c.label };
+            }
+
+            const zxingValue = await tryDecodeWithZxing(canvas);
+            if (zxingValue) {
+              if (isUnitCodeLike(zxingValue)) return { value: zxingValue, label: c.label };
+              if (!fallbackMatch) fallbackMatch = { value: zxingValue, label: c.label };
+            }
+          }
+
+          return fallbackMatch;
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+
+      async function handleUploadedFile(file) {
+        if (!file) return;
+        if (!ensureInstances()) {
+          setFileStatus('Library scanner belum siap. Muat ulang halaman.', 'text-rose-600');
+          return;
+        }
+        if (!file.type.startsWith('image/')) {
+          setFileStatus('Harap pilih file gambar (PNG/JPG/WEBP).', 'text-rose-600');
+          return;
+        }
+        setFileStatus('Menganalisis gambar gelang / QR / Barcode...', 'text-[#1279AB]');
+        try {
+          const hit = await decodeImageSmart(file);
+          if (!hit) {
+            setFileStatus('Kode QR/Barcode tidak terdeteksi. Pastikan gambar jelas atau gunakan input manual.', 'text-rose-600');
+            showBanner('Gagal membaca QR/Barcode dari gambar. Coba zoom/crop bagian kotak putih QR/Barcode.', 'warn');
+            return;
+          }
+          setFileStatus(`Terdeteksi (${hit.label}): ${hit.value}`, 'text-[#46A302]');
+          await validateScan(hit.value, { bypassCooldown: true });
+        } catch (err) {
+          setFileStatus(`Gagal memproses gambar: ${err?.message || 'Error'}`, 'text-rose-600');
+        } finally {
+          imageFileInput.value = '';
+        }
+      }
+
+      btnPickFile.onclick = (e) => {
+        e.stopPropagation();
+        imageFileInput.click();
+      };
+      dropZone.onclick = () => imageFileInput.click();
+      imageFileInput.onchange = (e) => {
+        const f = e.target.files?.[0];
+        if (f) handleUploadedFile(f);
+      };
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-[#1CB0F6]', 'bg-sky-50');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-[#1CB0F6]', 'bg-sky-50');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-[#1CB0F6]', 'bg-sky-50');
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleUploadedFile(f);
+      });
+
+      document.getElementById('manualScanForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('manualCodeInput');
+        const code = input.value.trim();
+        if (!code) return;
+        await validateScan(code, { bypassCooldown: true });
+        input.select();
+      });
+
+      loadCatalogOptions();
+      ensureInstances();
+    }
   </script>
 </body>
 </html>
