@@ -1,7 +1,4 @@
-export const API_BASE =
-  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? '/api'
-    : 'https://api-wisataterusan.adriandev.my.id/api';
+export const API_BASE = '/api';
 
 export function getSessionToken() {
   let token = localStorage.getItem('wt_session_token');
