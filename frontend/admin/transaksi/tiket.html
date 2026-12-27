@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Cari Tiket & Kuota — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p id="contextTag" class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Transaksi & Tiket</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Cari Tiket & Kuota</h1>
+        </div>
+      </div>
+      <a
+        href="/admin/transaksi/pesanan"
+        class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 transition"
+      >
+        Daftar Pesanan
+      </a>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-6xl w-full mx-auto">
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+        <form id="searchForm" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="codeInput"
+            type="text"
+            placeholder="Masukkan kode tiket (TKT-...), order (ORD-/POS-...), atau unit gelang..."
+            class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold transition shrink-0"
+          >
+            Cari Tiket
+          </button>
+        </form>
+        <p id="feedbackBox" class="hidden mt-3 text-xs font-semibold rounded-xl px-3.5 py-2.5 border"></p>
+      </section>
+
+      <div id="resultWrap" class="hidden space-y-5">
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Kode Tiket</p>
+                <h2 id="rTicketCode" class="text-xl font-black font-mono text-slate-900">-</h2>
+                <p id="rOrderMeta" class="text-xs text-slate-500 mt-0.5">-</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <span id="rAddonBadge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">ADD-ON</span>
+                <span id="rPayBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">-</span>
+                <span id="rTicketBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">-</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Pelanggan</p>
+                <p id="rCustName" class="font-bold text-slate-900 mt-0.5">-</p>
+                <p id="rCustType" class="text-[10px] text-teal-700 font-semibold">-</p>
+                <p id="rCustCode" class="hidden text-[10px] font-mono text-slate-400"></p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Kontak</p>
+                <p id="rCustEmail" class="text-slate-700 mt-0.5 break-all">-</p>
+                <p id="rCustPhone" class="text-slate-500">-</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Kunjungan Aktif</p>
+                <p id="rActiveDate" class="font-bold text-slate-900 mt-0.5">-</p>
+                <p id="rOrigDate" class="text-[10px] text-slate-500">-</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Kanal / Loket</p>
+                <p id="rChannel" class="font-semibold text-slate-800 mt-0.5">-</p>
+                <p id="rMethod" class="text-[10px] text-slate-500">-</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Peserta</p>
+                <p id="rQty" class="font-bold text-slate-900 mt-0.5">-</p>
+                <p id="rEmailSent" class="text-[10px] text-slate-500">-</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase text-slate-400">Total Bayar</p>
+                <p id="rTotal" class="font-black text-teal-800 mt-0.5">-</p>
+                <p id="rDiscount" class="text-[10px] text-emerald-700">-</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <a
+                id="btnPrintWristband"
+                href="#"
+                class="hidden px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition"
+              >
+                Cetak Tiket & Gelang
+              </a>
+              <button
+                id="btnResendEmail"
+                type="button"
+                class="hidden px-3.5 py-2 rounded-xl border border-teal-700 text-teal-800 hover:bg-teal-50 text-xs font-bold transition"
+              >
+                Kirim Ulang E-Tiket
+              </button>
+              <a
+                id="btnPdf"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+              >
+                Unduh PDF 80mm
+              </a>
+              <a
+                id="btnPublicView"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+              >
+                Buka E-Tiket Publik ↗
+              </a>
+              <a
+                id="btnCustHistory"
+                href="#"
+                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+              >
+                Riwayat Pelanggan
+              </a>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center justify-center bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+            <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">QR Master (Loket)</p>
+            <img id="rQrMaster" class="hidden w-40 h-40 rounded-xl border-2 border-teal-700 bg-white p-1.5" alt="QR Master" />
+            <p id="rQrLocked" class="hidden text-xs text-slate-500 px-3 py-6">QR Master hanya tampil untuk Super Admin, CS Ticketing, dan Kasir Loket.</p>
+          </div>
+        </section>
+
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Kuota Wahana Real-Time</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 font-bold">Wahana</th>
+                  <th class="px-4 py-3 font-bold">Lokasi</th>
+                  <th class="px-4 py-3 font-bold text-right">Pemakaian</th>
+                  <th class="px-4 py-3 font-bold">Status</th>
+                  <th class="px-4 py-3 font-bold">Scan Terakhir</th>
+                </tr>
+              </thead>
+              <tbody id="quotasTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Unit Peserta / Gelang</h2>
+            <p id="unitsCount" class="text-xs text-slate-500">-</p>
+          </div>
+          <div id="unitsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200">
+              <h2 class="text-sm font-extrabold text-slate-900">Riwayat Re-schedule</h2>
+            </div>
+            <div id="reschedulesList" class="p-4 space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200">
+              <h2 class="text-sm font-extrabold text-slate-900">Log Scan Gerbang</h2>
+            </div>
+            <div id="scansList" class="p-4 space-y-2.5 text-xs max-h-96 overflow-y-auto"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      safeUrl,
+      formatDateOnly,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import {
+      requireStaffSession,
+      renderAdminSidebar,
+      getFromModuleParam,
+      MODULE_DEFS
+    } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = [
+      'SUPER_ADMIN',
+      'MANAJEMEN',
+      'KEUANGAN',
+      'CS_TICKETING',
+      'LOKET_UTAMA',
+      'SUB_LOKET'
+    ];
+
+    function formatDateTime(val) {
+      if (!val) return '-';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(d) + ' WIB';
+    }
+
+    function annotateSessions(attractions) {
+      const totals = new Map();
+      for (const a of attractions || []) {
+        totals.set(a.attraction_name, (totals.get(a.attraction_name) || 0) + 1);
+      }
+      const seen = new Map();
+      return (attractions || []).map((a) => {
+        const idx = (seen.get(a.attraction_name) || 0) + 1;
+        seen.set(a.attraction_name, idx);
+        return { ...a, session_num: idx, session_total: totals.get(a.attraction_name) || 1 };
+      });
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      const fromMod = getFromModuleParam('transaksi');
+      const sidebar = renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'transaksi',
+        active: 'tiket',
+        user
+      });
+      const activeMod = sidebar?.activeModule || fromMod;
+      if (activeMod && activeMod !== 'transaksi' && MODULE_DEFS[activeMod]) {
+        document.getElementById('contextTag').textContent = `Dari ${MODULE_DEFS[activeMod].label}`;
+      }
+
+      const codeInput = document.getElementById('codeInput');
+      const feedbackBox = document.getElementById('feedbackBox');
+      const resultWrap = document.getElementById('resultWrap');
+      const unitsGrid = document.getElementById('unitsGrid');
+      let currentData = null;
+
+      function showFeedback(msg, isOk) {
+        feedbackBox.className = isOk
+          ? 'mt-3 text-xs font-semibold rounded-xl px-3.5 py-2.5 border bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'mt-3 text-xs font-semibold rounded-xl px-3.5 py-2.5 border bg-rose-50 border-rose-200 text-rose-700';
+        feedbackBox.textContent = msg;
+        feedbackBox.classList.remove('hidden');
+      }
+
+      function renderDetail(data) {
+        currentData = data;
+        const { order, ticket, units, quotas, reschedules, scan_logs, permissions } = data;
+        resultWrap.classList.remove('hidden');
+
+        document.getElementById('rTicketCode').textContent = ticket.ticket_code;
+        document.getElementById('rOrderMeta').textContent = `${order.order_code} • ${order.order_type}`;
+        document.getElementById('rAddonBadge').classList.toggle('hidden', !order.is_addon);
+
+        const payBadge = document.getElementById('rPayBadge');
+        payBadge.textContent = order.payment_status;
+        payBadge.className = order.payment_status === 'PAID'
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+
+        document.getElementById('rTicketBadge').textContent = ticket.ticket_status;
+        document.getElementById('rCustName').textContent = order.customer_name || '-';
+        document.getElementById('rCustType').textContent = order.customer_type || '-';
+        const custCodeEl = document.getElementById('rCustCode');
+        if (order.customer_code) {
+          custCodeEl.textContent = order.customer_code;
+          custCodeEl.classList.remove('hidden');
+        } else {
+          custCodeEl.classList.add('hidden');
+        }
+        document.getElementById('rCustEmail').textContent = order.customer_email || '-';
+        document.getElementById('rCustPhone').textContent = order.customer_phone || '-';
+        document.getElementById('rActiveDate').textContent = formatDateOnly(ticket.active_visit_date) || '-';
+        document.getElementById('rOrigDate').textContent =
+          order.original_visit_date && order.original_visit_date !== ticket.active_visit_date
+            ? `Awal: ${order.original_visit_date}`
+            : 'Sesuai pesanan awal';
+        document.getElementById('rChannel').textContent = order.counter_name
+          ? `${order.sales_channel} (${order.counter_name})`
+          : order.sales_channel;
+        document.getElementById('rMethod').textContent = order.pos_payment_method || '-';
+        document.getElementById('rQty').textContent = `${order.quantity} pax`;
+        document.getElementById('rEmailSent').textContent = ticket.email_sent_at
+          ? `Email: ${formatDateTime(ticket.email_sent_at)}`
+          : 'Email belum tercatat';
+        document.getElementById('rTotal').textContent = formatRupiah(order.total_amount);
+        document.getElementById('rDiscount').textContent =
+          Number(order.discount_amount || 0) > 0
+            ? `Diskon: -${formatRupiah(order.discount_amount)}`
+            : 'Tanpa diskon';
+
+        const qrImg = document.getElementById('rQrMaster');
+        const qrLocked = document.getElementById('rQrLocked');
+        if (data.qr_master_image_url) {
+          qrImg.src = safeUrl(data.qr_master_image_url, '');
+          qrImg.classList.remove('hidden');
+          qrLocked.classList.add('hidden');
+        } else {
+          qrImg.classList.add('hidden');
+          qrLocked.classList.remove('hidden');
+        }
+
+        const btnPrint = document.getElementById('btnPrintWristband');
+        const canPrintPage = permissions?.can_print_wristband && ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET'].includes(user.role);
+        btnPrint.classList.toggle('hidden', !canPrintPage);
+        if (canPrintPage) {
+          btnPrint.href = `/admin/loket/cetak-gelang?code=${encodeURIComponent(ticket.ticket_code)}&from=transaksi`;
+        }
+
+        const btnResend = document.getElementById('btnResendEmail');
+        btnResend.classList.toggle('hidden', !(permissions?.can_resend_email && order.payment_status === 'PAID'));
+
+        const btnPdf = document.getElementById('btnPdf');
+        btnPdf.classList.toggle('hidden', !ticket.pdf_url);
+        if (ticket.pdf_url) btnPdf.href = safeUrl(ticket.pdf_url, '#');
+
+        const btnPublic = document.getElementById('btnPublicView');
+        btnPublic.classList.toggle('hidden', !ticket.ticket_url);
+        if (ticket.ticket_url) btnPublic.href = safeUrl(ticket.ticket_url, '#');
+
+        const histQs = new URLSearchParams({ from: 'transaksi' });
+        if (order.customer_code) histQs.set('customer_code', order.customer_code);
+        else if (order.user_id) histQs.set('user_id', order.user_id);
+        else histQs.set('order_code', order.order_code);
+        document.getElementById('btnCustHistory').href = `/admin/pengunjung/riwayat?${histQs.toString()}`;
+
+        const qBody = document.getElementById('quotasTbody');
+        qBody.innerHTML = (quotas || []).length
+          ? quotas.map((q) => {
+              const used = q.usage_status === 'SUDAH_DIGUNAKAN';
+              return `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="px-4 py-3 font-bold text-slate-900">
+                    ${escapeHtml(q.attraction_name)}
+                    ${q.is_addon ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">ADD-ON</span>' : ''}
+                  </td>
+                  <td class="px-4 py-3 text-slate-600">${escapeHtml(q.location_name)}</td>
+                  <td class="px-4 py-3 text-right font-semibold">${Number(q.used_pax || 0)}/${Number(q.total_pax || 0)} pax</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${used ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}">
+                      ${escapeHtml(q.usage_status)}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(formatDateTime(q.last_scanned_at))}</td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada kuota wahana.</td></tr>';
+
+        const listUnits = Array.isArray(units) ? units : [];
+        document.getElementById('unitsCount').textContent = `${listUnits.length} peserta`;
+        unitsGrid.innerHTML = listUnits.length
+          ? listUnits.map((u) => {
+              const attrs = annotateSessions(u.attractions).map((a) => {
+                const used = a.usage_status === 'SUDAH_DIGUNAKAN';
+                const sessionTag = a.session_total > 1
+                  ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-bold">Sesi #${a.session_num}</span>`
+                  : '';
+                return `
+                  <div class="flex justify-between items-center gap-2 text-[11px] py-1 border-b last:border-b-0 border-slate-100">
+                    <div class="min-w-0">
+                      <div class="truncate">
+                        <strong class="text-slate-700">${escapeHtml(a.attraction_name)}</strong>${sessionTag}${a.is_addon ? ' <span class="text-[9px] font-bold text-amber-700">[ADD-ON]</span>' : ''} • <span class="text-slate-400">${escapeHtml(a.location_name)}</span>
+                      </div>
+                      ${used && a.scanned_at ? `<div class="text-[10px] text-slate-400">Scan: ${escapeHtml(formatDateTime(a.scanned_at))}</div>` : ''}
+                    </div>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${used ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(a.usage_status)}</span>
+                  </div>
+                `;
+              }).join('');
+              return `
+                <article class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <img src="${safeUrl(u.qr_image_url, '')}" alt="QR ${escapeHtml(u.unit_code)}" class="w-16 h-16 rounded-lg border bg-white p-0.5 shrink-0" />
+                      <div class="min-w-0">
+                        <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white">Peserta #${Number(u.unit_number)}</span>
+                        <p class="font-bold text-sm text-slate-900 truncate mt-1" data-holder-name="${escapeHtml(u.id)}">${escapeHtml(u.holder_name)}</p>
+                        <p class="font-mono text-[11px] text-slate-500">${escapeHtml(u.unit_code)}</p>
+                      </div>
+                    </div>
+                    ${
+                      permissions?.can_edit_units
+                        ? `<button type="button" data-edit-open="${escapeHtml(u.id)}" class="shrink-0 px-2.5 py-1 rounded-lg border border-teal-700 text-teal-800 bg-white hover:bg-teal-50 text-[11px] font-bold">Edit</button>`
+                        : ''
+                    }
+                  </div>
+                  ${
+                    permissions?.can_edit_units
+                      ? `
+                        <div class="hidden bg-white border border-slate-200 rounded-lg p-2.5 flex gap-2" data-edit-wrap="${escapeHtml(u.id)}">
+                          <input type="text" value="${escapeHtml(u.holder_name)}" maxlength="100" data-edit-input="${escapeHtml(u.id)}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 text-xs" />
+                          <button type="button" data-edit-save="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-[11px] font-bold">Simpan</button>
+                          <button type="button" data-edit-cancel="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 text-[11px]">Batal</button>
+                        </div>
+                      `
+                      : ''
+                  }
+                  <div class="bg-white border border-slate-200 rounded-lg p-2">${attrs || '<p class="text-[11px] text-slate-400">Tidak ada wahana.</p>'}</div>
+                </article>
+              `;
+            }).join('')
+          : '<p class="text-xs text-slate-400">Belum ada unit gelang.</p>';
+
+        const rsList = document.getElementById('reschedulesList');
+        rsList.innerHTML = (reschedules || []).length
+          ? reschedules.map((r) => `
+              <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <span class="font-bold text-slate-800">${escapeHtml(r.old_visit_date)} → ${escapeHtml(r.new_visit_date)}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${r.old_schedule_status === 'NONAKTIF_DIGANTI' ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-bold">Jadwal lama dinonaktifkan</span>' : ''}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">${escapeHtml(r.status)}</span>
+                  </div>
+                </div>
+                ${r.reason ? `<p class="text-slate-600">Alasan: ${escapeHtml(r.reason)}</p>` : ''}
+                ${r.processed_note ? `<p class="text-slate-500">Catatan: ${escapeHtml(r.processed_note)}</p>` : ''}
+                <p class="text-[10px] text-slate-400">${escapeHtml(formatDateTime(r.requested_at))}${r.processed_by_name ? ` • Oleh ${escapeHtml(r.processed_by_name)}` : ''}</p>
+              </div>
+            `).join('')
+          : '<p class="text-slate-400">Belum ada riwayat re-schedule.</p>';
+
+        const scList = document.getElementById('scansList');
+        scList.innerHTML = (scan_logs || []).length
+          ? scan_logs.map((s) => {
+              const ok = s.scan_result === 'SUCCESS';
+              return `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
+                  <div class="flex justify-between items-center gap-2">
+                    <span class="font-bold text-slate-800">${escapeHtml(s.attraction_name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${escapeHtml(s.scan_result)}</span>
+                  </div>
+                  <p class="text-slate-600">${escapeHtml(s.location_name)} • ${escapeHtml(s.holder_name || '-')} <span class="font-mono text-slate-400">(${escapeHtml(s.unit_code || 'MASTER')})</span></p>
+                  ${s.notes ? `<p class="text-slate-500">${escapeHtml(s.notes)}</p>` : ''}
+                  <p class="text-[10px] text-slate-400">${escapeHtml(formatDateTime(s.scanned_at))}${s.scanner_name ? ` • ${escapeHtml(s.scanner_name)}` : ''}</p>
+                </div>
+              `;
+            }).join('')
+          : '<p class="text-slate-400">Belum ada log scan gerbang.</p>';
+      }
+
+      async function searchTicket(rawCode) {
+        const code = String(rawCode || '').trim().toUpperCase();
+        if (code.length < 4) {
+          showFeedback('Masukkan minimal 4 karakter kode tiket / order / gelang.', false);
+          return;
+        }
+        feedbackBox.classList.add('hidden');
+        try {
+          const resp = await fetch(`${API_BASE}/admin/tickets/${encodeURIComponent(code)}`, {
+            headers: getAuthHeaders()
+          });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            resultWrap.classList.add('hidden');
+            showFeedback(data.error || 'Tiket tidak ditemukan.', false);
+            return;
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set('code', code);
+          url.searchParams.delete('q');
+          window.history.replaceState({}, '', url.toString());
+          renderDetail(data);
+        } catch {
+          showFeedback('Tidak dapat terhubung ke server.', false);
+        }
+      }
+
+      document.getElementById('searchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        searchTicket(codeInput.value);
+      });
+
+      unitsGrid.addEventListener('click', async (ev) => {
+        const openBtn = ev.target.closest('[data-edit-open]');
+        if (openBtn) {
+          const id = openBtn.dataset.editOpen;
+          unitsGrid.querySelector(`[data-edit-wrap="${CSS.escape(id)}"]`)?.classList.remove('hidden');
+          unitsGrid.querySelector(`[data-edit-input="${CSS.escape(id)}"]`)?.focus();
+          return;
+        }
+        const cancelBtn = ev.target.closest('[data-edit-cancel]');
+        if (cancelBtn) {
+          const id = cancelBtn.dataset.editCancel;
+          unitsGrid.querySelector(`[data-edit-wrap="${CSS.escape(id)}"]`)?.classList.add('hidden');
+          return;
+        }
+        const saveBtn = ev.target.closest('[data-edit-save]');
+        if (saveBtn && currentData) {
+          const id = saveBtn.dataset.editSave;
+          const input = unitsGrid.querySelector(`[data-edit-input="${CSS.escape(id)}"]`);
+          const holder_name = String(input?.value || '').trim();
+          if (holder_name.length < 2) {
+            showFeedback('Nama peserta minimal 2 karakter.', false);
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = '...';
+          try {
+            const resp = await fetch(
+              `${API_BASE}/admin/tickets/${encodeURIComponent(currentData.ticket.ticket_code)}/units/${encodeURIComponent(id)}`,
+              {
+                method: 'PATCH',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ holder_name })
+              }
+            );
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              showFeedback(data.error || 'Gagal menyimpan nama peserta.', false);
+              return;
+            }
+            const nameEl = unitsGrid.querySelector(`[data-holder-name="${CSS.escape(id)}"]`);
+            if (nameEl) nameEl.textContent = data.unit.holder_name;
+            unitsGrid.querySelector(`[data-edit-wrap="${CSS.escape(id)}"]`)?.classList.add('hidden');
+            showFeedback(data.message || 'Nama peserta diperbarui.', true);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Simpan';
+          }
+        }
+      });
+
+      document.getElementById('btnResendEmail').addEventListener('click', async () => {
+        if (!currentData) return;
+        const btn = document.getElementById('btnResendEmail');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim...';
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/tickets/${encodeURIComponent(currentData.ticket.ticket_code)}/resend-email`,
+            {
+              method: 'POST',
+              headers: getAuthHeaders()
+            }
+          );
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showFeedback(data.error || 'Gagal mengirim ulang email e-tiket.', false);
+            return;
+          }
+          showFeedback(data.message || 'E-Tiket berhasil dikirim ulang.', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Ulang Email';
+        }
+      });
+
+      const sp = new URLSearchParams(window.location.search);
+      const initialCode = sp.get('code') || sp.get('q');
+      if (initialCode) {
+        codeInput.value = initialCode;
+        searchTicket(initialCode);
+      }
+    }
+  </script>
+</body>
+</html>

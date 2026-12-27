@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Login &amp; Daftar Member — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body class="bg-[#F0F9FF] flex items-center justify-center min-h-screen p-4 font-sans text-slate-800">
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border-2 border-slate-200 overflow-hidden">
+    <!-- Header Cerah -->
+    <div class="bg-[#58CC02] border-b-4 border-[#46A302] px-6 py-5 text-white flex justify-between items-center gap-3">
+      <div>
+        <span class="inline-block px-2.5 py-0.5 mb-1.5 rounded-full bg-white text-[#46A302] text-[10px] font-extrabold uppercase tracking-wider">
+          Wisata Terusan • Zoo &amp; Park
+        </span>
+        <h1 class="text-xl font-black leading-tight">Akun Member</h1>
+        <p class="text-xs text-emerald-50 font-semibold mt-0.5">Masuk atau daftar dengan email aktif Anda</p>
+      </div>
+      <a href="/" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-extrabold transition">
+        Beranda
+      </a>
+    </div>
+
+    <div class="p-6 space-y-5">
+      <!-- Alert Toast -->
+      <div id="authAlert" class="hidden rounded-2xl border-2 px-4 py-3 text-xs font-bold flex items-start justify-between gap-2">
+        <span id="authAlertText"></span>
+        <button id="authAlertClose" type="button" class="shrink-0 opacity-70 hover:opacity-100" aria-label="Tutup">&times;</button>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 border-2 border-slate-200 p-1.5 rounded-2xl">
+        <button id="tabLogin" type="button" class="py-2.5 rounded-xl text-xs font-extrabold bg-[#1CB0F6] text-white border-b-2 border-[#1899D6] shadow-sm transition">
+          Masuk Member
+        </button>
+        <button id="tabRegister" type="button" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+          Daftar Member
+        </button>
+      </div>
+
+      <!-- Form Login -->
+      <div id="loginBox" class="space-y-3">
+        <div>
+          <label for="loginEmail" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Email Terdaftar</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="contoh@email.com" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#1CB0F6] transition" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Kata Sandi</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 pr-14 text-sm font-medium focus:outline-none focus:border-[#1CB0F6] transition" />
+            <button type="button" data-toggle-pwd="loginPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 hover:text-[#1CB0F6] px-2 py-1">Lihat</button>
+          </div>
+        </div>
+        <div class="text-right">
+          <a href="/forgot-password" class="text-xs text-[#1CB0F6] hover:underline font-bold">Lupa kata sandi?</a>
+        </div>
+        <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"></div>
+        <button id="btnLogin" type="button" class="w-full py-3 bg-[#1CB0F6] hover:bg-[#1899D6] disabled:bg-slate-200 disabled:text-slate-500 text-white rounded-2xl font-extrabold text-sm border-b-4 border-[#1279AB] active:border-b-2 transition">
+          Masuk sebagai Member
+        </button>
+      </div>
+
+      <!-- Form Register -->
+      <div id="registerBox" class="space-y-3 hidden">
+        <div>
+          <label for="regName" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Nama Lengkap</label>
+          <input id="regName" type="text" placeholder="Nama lengkap Anda" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#58CC02] transition" />
+        </div>
+        <div>
+          <label for="regEmail" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Email Aktif</label>
+          <input id="regEmail" type="email" placeholder="contoh@email.com" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#58CC02] transition" />
+        </div>
+        <div>
+          <label for="regPhone" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">No. WhatsApp</label>
+          <input id="regPhone" type="text" placeholder="cth: 6281234567890" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#58CC02] transition" />
+        </div>
+        <div>
+          <label for="regPassword" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Kata Sandi</label>
+          <div class="relative">
+            <input id="regPassword" type="password" minlength="8" placeholder="Minimal 8 karakter" class="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 pr-14 text-sm font-medium focus:outline-none focus:border-[#58CC02] transition" />
+            <button type="button" data-toggle-pwd="regPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 hover:text-[#46A302] px-2 py-1">Lihat</button>
+          </div>
+        </div>
+        <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA"></div>
+        <button id="btnRegister" type="button" class="w-full py-3 bg-[#58CC02] hover:bg-[#4FB802] disabled:bg-slate-200 disabled:text-slate-500 text-white rounded-2xl font-extrabold text-sm border-b-4 border-[#46A302] active:border-b-2 transition">
+          Daftar Jadi Member
+        </button>
+      </div>
+
+      <div class="border-t-2 border-slate-100 pt-3.5 text-center">
+        <a href="/admin-login" class="text-xs font-bold text-slate-500 hover:text-[#1CB0F6] hover:underline transition">
+          Login Staf / Admin / Petugas Scanner →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from './assets/js/app.js';
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginBox = document.getElementById('loginBox');
+    const registerBox = document.getElementById('registerBox');
+    const authAlert = document.getElementById('authAlert');
+    const authAlertText = document.getElementById('authAlertText');
+    let alertTimer = null;
+
+    function hideAlert() {
+      if (alertTimer) clearTimeout(alertTimer);
+      authAlert.classList.add('hidden');
+    }
+
+    function showAlert(msg, type = 'error') {
+      if (alertTimer) clearTimeout(alertTimer);
+      const cls = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-800',
+        warning: 'bg-amber-50 border-amber-300 text-amber-900',
+        error: 'bg-rose-50 border-rose-300 text-rose-800'
+      };
+      authAlertText.textContent = msg;
+      authAlert.className = `rounded-2xl border-2 px-4 py-3 text-xs font-bold flex items-start justify-between gap-2 ${cls[type] || cls.error}`;
+      authAlert.classList.remove('hidden');
+      alertTimer = setTimeout(hideAlert, 4000);
+    }
+
+    document.getElementById('authAlertClose').onclick = hideAlert;
+
+    document.querySelectorAll('[data-toggle-pwd]').forEach((btn) => {
+      btn.onclick = () => {
+        const input = document.getElementById(btn.dataset.togglePwd);
+        if (!input) return;
+        const hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? 'Tutup' : 'Lihat';
+      };
+    });
+
+    const loginActive = ['bg-[#1CB0F6]', 'text-white', 'border-b-2', 'border-[#1899D6]', 'shadow-sm'];
+    const regActive = ['bg-[#58CC02]', 'text-white', 'border-b-2', 'border-[#46A302]', 'shadow-sm'];
+    const tabIdle = ['text-slate-600', 'hover:text-slate-900'];
+
+    tabLogin.onclick = () => {
+      hideAlert();
+      loginBox.classList.remove('hidden');
+      registerBox.classList.add('hidden');
+      tabLogin.classList.add(...loginActive);
+      tabLogin.classList.remove(...tabIdle);
+      tabRegister.classList.remove(...regActive);
+      tabRegister.classList.add(...tabIdle);
+    };
+
+    tabRegister.onclick = () => {
+      hideAlert();
+      registerBox.classList.remove('hidden');
+      loginBox.classList.add('hidden');
+      tabRegister.classList.add(...regActive);
+      tabRegister.classList.remove(...tabIdle);
+      tabLogin.classList.remove(...loginActive);
+      tabLogin.classList.add(...tabIdle);
+    };
+
+    document.getElementById('btnLogin').onclick = async () => {
+      const btn = document.getElementById('btnLogin');
+      const turnstileToken = loginBox.querySelector('[name="cf-turnstile-response"]')?.value || '';
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!email || !password) return showAlert('Email dan kata sandi wajib diisi.', 'warning');
+
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        const resp = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, turnstile_token: turnstileToken })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) return showAlert(data.error || 'Login gagal.', 'error');
+        if (data.user.role !== 'MEMBER') {
+          return showAlert('Akun Staf/Admin silakan login melalui Portal Admin (/admin-login).', 'warning');
+        }
+        localStorage.setItem('wt_jwt', data.token);
+        localStorage.setItem('wt_user', JSON.stringify(data.user));
+        showAlert(`Selamat datang kembali, ${data.user.full_name}!`, 'success');
+        setTimeout(() => { window.location.href = '/'; }, 600);
+      } catch {
+        showAlert('Gagal terhubung ke server.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk sebagai Member';
+      }
+    };
+
+    document.getElementById('btnRegister').onclick = async () => {
+      const btn = document.getElementById('btnRegister');
+      const turnstileToken = registerBox.querySelector('[name="cf-turnstile-response"]')?.value || '';
+      const full_name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const phone_number = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPassword').value;
+
+      if (!full_name || !email || !phone_number) return showAlert('Semua data wajib diisi.', 'warning');
+      if (password.length < 8) return showAlert('Password minimal 8 karakter.', 'warning');
+
+      btn.disabled = true;
+      btn.textContent = 'Mendaftarkan...';
+      try {
+        const resp = await fetch(`${API_BASE}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name,
+            email,
+            phone_number,
+            password,
+            turnstile_token: turnstileToken
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) return showAlert(data.error || 'Pendaftaran gagal.', 'error');
+        localStorage.setItem('wt_jwt', data.token);
+        localStorage.setItem('wt_user', JSON.stringify(data.user));
+        showAlert('Pendaftaran Member berhasil! Anda otomatis masuk.', 'success');
+        setTimeout(() => { window.location.href = '/'; }, 700);
+      } catch {
+        showAlert('Gagal terhubung ke server.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Daftar Jadi Member';
+      }
+    };
+  </script>
+</body>
+</html>

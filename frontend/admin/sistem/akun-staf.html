@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Akun Staf &amp; Role — Sistem &amp; RBAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Sistem &amp; RBAC</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Akun Staf &amp; Role</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">Muat Ulang</button>
+        <button id="btnAdd" type="button" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Tambah Staf</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold flex items-center justify-between gap-3 transition-opacity duration-200"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <input id="searchInput" type="search" placeholder="Cari nama, email, NIK, atau WA..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-64 focus:outline-none focus:border-teal-600" />
+          <select id="roleFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600">
+            <option value="">Semua Role Staf</option>
+          </select>
+        </div>
+        <span id="countBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 staf</span>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Nama &amp; NIK</th>
+                <th class="px-4 py-3 font-bold">Email &amp; WhatsApp</th>
+                <th class="px-4 py-3 font-bold">Lokasi &amp; Tgl Lahir</th>
+                <th class="px-4 py-3 font-bold">Role</th>
+                <th class="px-4 py-3 font-bold">Pos / Counter</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat data staf...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">Tambah Akun Staf</h2>
+        <button id="modalClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <form id="staffForm" class="p-5 space-y-3 text-xs overflow-y-auto">
+        <div id="modalAlertBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+        <input id="staffId" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="staffName" class="block font-bold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-600">*</span></label>
+            <input id="staffName" type="text" required minlength="2" maxlength="150" placeholder="cth: Budi Santoso" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+          <div>
+            <label for="staffNik" class="block font-bold text-slate-700 mb-1">NIK (KTP)</label>
+            <input id="staffNik" type="text" maxlength="20" inputmode="numeric" placeholder="cth: 3515123456780001" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="staffEmail" class="block font-bold text-slate-700 mb-1">Email <span class="text-rose-600">*</span></label>
+            <input id="staffEmail" type="email" required placeholder="nama@wisataterusan.id" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600 disabled:bg-slate-100 disabled:text-slate-500" />
+          </div>
+          <div>
+            <label for="staffPhone" class="block font-bold text-slate-700 mb-1">No. WhatsApp <span class="text-rose-600">*</span></label>
+            <input id="staffPhone" type="tel" required placeholder="cth: 081234567890" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="staffBirthDate" class="block font-bold text-slate-700 mb-1">Tanggal Lahir</label>
+            <input id="staffBirthDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+          <div>
+            <label for="staffAddress" class="block font-bold text-slate-700 mb-1">Lokasi / Alamat</label>
+            <input id="staffAddress" type="text" maxlength="500" placeholder="cth: Sidoarjo, Jawa Timur" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="staffRole" class="block font-bold text-slate-700 mb-1">Role <span class="text-rose-600">*</span></label>
+            <select id="staffRole" required class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-teal-600"></select>
+          </div>
+          <div>
+            <label for="staffCounter" class="block font-bold text-slate-700 mb-1">Pos / Counter</label>
+            <input id="staffCounter" type="text" maxlength="100" placeholder="cth: LOKET_UTAMA" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+          </div>
+        </div>
+
+        <div>
+          <label for="staffPass" class="block font-bold text-slate-700 mb-1">Password <span id="passHint" class="font-normal text-slate-400">(wajib, min. 8 karakter)</span></label>
+          <input id="staffPass" type="password" minlength="8" maxlength="72" placeholder="Minimal 8 karakter" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold">Batal</button>
+          <button id="btnSave" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar, INTERNAL_ROLES, ROLE_LABELS } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'sistem', active: 'akun-staf', user });
+
+      const staffOnlyRoles = (INTERNAL_ROLES || []).filter((r) => String(r).toUpperCase() !== 'MEMBER');
+      const roleOpts = staffOnlyRoles.map((r) => `<option value="${r}">${escapeHtml(ROLE_LABELS[r] || r)}</option>`).join('');
+      document.getElementById('roleFilter').innerHTML = `<option value="">Semua Role Staf</option>${roleOpts}`;
+      document.getElementById('staffRole').innerHTML = roleOpts;
+
+      let items = [];
+      let currentPage = 1;
+      let alertTimer = null;
+      let modalAlertTimer = null;
+
+      const alertBox = document.getElementById('alertBox');
+      const modalAlertBox = document.getElementById('modalAlertBox');
+      const modal = document.getElementById('modal');
+      const searchInput = document.getElementById('searchInput');
+      const roleFilter = document.getElementById('roleFilter');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      function showAlert(msg, type = 'error', autoHideMs = 4000) {
+        if (alertTimer) {
+          clearTimeout(alertTimer);
+          alertTimer = null;
+        }
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between gap-3'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-between gap-3';
+        alertBox.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" id="alertCloseBtn" class="font-bold opacity-60 hover:opacity-100 leading-none">✕</button>`;
+        document.getElementById('alertCloseBtn')?.addEventListener('click', () => showAlert(''));
+        if (autoHideMs > 0) {
+          alertTimer = setTimeout(() => {
+            alertBox.classList.add('hidden');
+            alertTimer = null;
+          }, autoHideMs);
+        }
+      }
+
+      function showModalAlert(msg, autoHideMs = 4500) {
+        if (modalAlertTimer) {
+          clearTimeout(modalAlertTimer);
+          modalAlertTimer = null;
+        }
+        if (!msg) {
+          modalAlertBox.classList.add('hidden');
+          modalAlertBox.textContent = '';
+          return;
+        }
+        modalAlertBox.textContent = msg;
+        modalAlertBox.classList.remove('hidden');
+        if (autoHideMs > 0) {
+          modalAlertTimer = setTimeout(() => {
+            modalAlertBox.classList.add('hidden');
+            modalAlertTimer = null;
+          }, autoHideMs);
+        }
+      }
+
+      function openModal(u = null) {
+        showModalAlert('');
+        document.getElementById('modalTitle').textContent = u ? 'Edit Akun Staf' : 'Tambah Akun Staf';
+        document.getElementById('staffId').value = u?.id ?? '';
+        document.getElementById('staffName').value = u?.full_name ?? '';
+        document.getElementById('staffNik').value = u?.nik ?? '';
+        const emailEl = document.getElementById('staffEmail');
+        emailEl.value = u?.email ?? '';
+        emailEl.disabled = Boolean(u);
+        document.getElementById('staffPhone').value = u?.phone_number ?? '';
+        document.getElementById('staffBirthDate').value = u?.birth_date ? String(u.birth_date).slice(0, 10) : '';
+        document.getElementById('staffAddress').value = u?.address ?? '';
+        document.getElementById('staffRole').value = u?.role && u.role !== 'MEMBER' ? u.role : (staffOnlyRoles[0] || 'LOKET_UTAMA');
+        document.getElementById('staffCounter').value = u?.assigned_counter ?? '';
+        document.getElementById('staffPass').value = '';
+        document.getElementById('staffPass').required = !u;
+        document.getElementById('passHint').textContent = u ? '(kosongkan jika tidak diubah, min. 8 karakter)' : '(wajib, min. 8 karakter)';
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        showModalAlert('');
+        modal.classList.add('hidden');
+      }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        const rf = roleFilter.value;
+        const filtered = items.filter((u) => {
+          if (String(u.role || '').toUpperCase() === 'MEMBER') return false;
+          if (rf && u.role !== rf) return false;
+          if (q) {
+            const hay = [u.full_name, u.email, u.nik, u.phone_number, u.address, u.assigned_counter]
+              .map((v) => String(v || '').toLowerCase())
+              .join(' ');
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        document.getElementById('countBadge').textContent = `${filtered.length} staf`;
+        const tbody = document.getElementById('tableBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada akun staf.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? filtered.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = filtered.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${filtered.length} staf (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((u) => {
+          const active = u.is_active !== false;
+          const isSelf = String(u.id) === String(user.id);
+          const isSuperAdmin = String(u.role || '').toUpperCase() === 'SUPER_ADMIN';
+          const canToggle = !isSelf && !isSuperAdmin;
+          const birthStr = u.birth_date ? String(u.birth_date).slice(0, 10) : '-';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3">
+                <div class="font-bold text-slate-900">
+                  ${escapeHtml(u.full_name || '-')}
+                  ${isSelf ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold">Anda</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">NIK: ${escapeHtml(u.nik || '-')}</div>
+              </td>
+              <td class="px-4 py-3">
+                <div class="text-slate-700">${escapeHtml(u.email || '-')}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">WA: ${escapeHtml(u.phone_number || '-')}</div>
+              </td>
+              <td class="px-4 py-3">
+                <div class="text-slate-700 max-w-[180px] truncate" title="${escapeHtml(u.address || '')}">${escapeHtml(u.address || '-')}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Lahir: ${escapeHtml(birthStr)}</div>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span></td>
+              <td class="px-4 py-3 text-slate-500">${escapeHtml(u.assigned_counter || '-')}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${active ? 'AKTIF' : 'NONAKTIF'}</span>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                <button type="button" data-edit="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">Edit</button>
+                ${canToggle ? `
+                  <button type="button" data-toggle="${escapeHtml(u.id)}" data-next="${active ? 'false' : 'true'}" class="px-2.5 py-1 rounded-lg border ${active ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} font-bold text-[11px]">
+                    ${active ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                ` : `
+                  <span class="inline-block px-2 py-1 text-[10px] font-semibold text-slate-400" title="Akun sendiri dan Super Admin dilindungi">Dilindungi</span>
+                `}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        try {
+          const res = await fetch(`${API_BASE}/admin/users?scope=STAFF`, { headers: getAuthHeaders() });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat daftar staf.');
+          const all = Array.isArray(data.users) ? data.users : (Array.isArray(data) ? data : []);
+          items = all.filter((u) => String(u.role || '').toUpperCase() !== 'MEMBER');
+          renderTable();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      document.getElementById('tableBody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = items.find((x) => String(x.id) === String(editBtn.dataset.edit));
+          if (item) openModal(item);
+          return;
+        }
+        const toggleBtn = e.target.closest('[data-toggle]');
+        if (toggleBtn) {
+          const item = items.find((x) => String(x.id) === String(toggleBtn.dataset.toggle));
+          if (!item) return;
+          if (String(item.id) === String(user.id)) return showAlert('Tidak dapat menonaktifkan akun diri sendiri.');
+          if (String(item.role || '').toUpperCase() === 'SUPER_ADMIN') return showAlert('Tidak dapat menonaktifkan akun Super Admin.');
+          const is_active = toggleBtn.dataset.next === 'true';
+          if (!confirm(`Yakin ingin ${is_active ? 'mengaktifkan' : 'menonaktifkan'} akun staf ${item?.full_name || item?.email || ''}?`)) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(toggleBtn.dataset.toggle)}/status`, {
+              method: 'PATCH',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({ is_active })
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal mengubah status staf.');
+            showAlert('Status staf diperbarui.', 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+        }
+      });
+
+      document.getElementById('staffForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showModalAlert('');
+        const id = document.getElementById('staffId').value;
+        const pass = document.getElementById('staffPass').value;
+        const nik = document.getElementById('staffNik').value.trim();
+        const phone = document.getElementById('staffPhone').value.trim();
+        const birthDate = document.getElementById('staffBirthDate').value.trim();
+        const address = document.getElementById('staffAddress').value.trim();
+        const existingItem = id ? items.find((x) => String(x.id) === String(id)) : null;
+
+        const payload = {
+          full_name: document.getElementById('staffName').value.trim(),
+          email: document.getElementById('staffEmail').value.trim(),
+          phone_number: phone,
+          nik: nik || null,
+          birth_date: birthDate || null,
+          address: address || null,
+          role: document.getElementById('staffRole').value,
+          assigned_counter: document.getElementById('staffCounter').value.trim() || null
+        };
+        if (existingItem) {
+          payload.is_active = existingItem.is_active !== false;
+        }
+        if (pass) payload.password = pass;
+
+        if (!confirm(id ? `Simpan perubahan pada akun staf ${payload.full_name}?` : `Tambahkan akun staf baru ${payload.full_name} (${payload.role})?`)) return;
+
+        const btnSave = document.getElementById('btnSave');
+        btnSave.disabled = true;
+        try {
+          const url = id ? `${API_BASE}/admin/users/${encodeURIComponent(id)}` : `${API_BASE}/admin/users`;
+          const res = await fetch(url, {
+            method: id ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showModalAlert(data.error || 'Gagal menyimpan akun staf.');
+          closeModal();
+          showAlert(id ? 'Akun staf diperbarui.' : 'Akun staf dibuat.', 'ok');
+          loadData();
+        } catch {
+          showModalAlert('Gagal menghubungi server.');
+        } finally {
+          btnSave.disabled = false;
+        }
+      });
+
+      document.getElementById('btnAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('btnRefresh').addEventListener('click', loadData);
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('btnCancel').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+      searchInput.addEventListener('input', () => { currentPage = 1; renderTable(); });
+      roleFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+      loadData();
+    }
+  </script>
+</body>
+</html>

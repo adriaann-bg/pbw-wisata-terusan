@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Katalog — Admin Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Master Katalog</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Katalog</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="btnBulkImport" href="/admin/master/import" class="hidden px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Bulk Import</a>
+        <a href="/admin/master/paket-bundling" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">Paket Bundling</a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Lokasi Wisata</p>
+          <p id="kpiLocations" class="text-2xl md:text-3xl font-black mt-2">-</p>
+          <p id="kpiLocationsSub" class="text-[11px] text-slate-400 mt-1">Aktif: -</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-700">Wahana &amp; Tarif</p>
+          <p id="kpiAttractions" class="text-2xl md:text-3xl font-black text-cyan-800 mt-2">-</p>
+          <p id="kpiAttractionsSub" class="text-[11px] text-slate-500 mt-1">Aktif: -</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Paket Bundling</p>
+          <p id="kpiPackages" class="text-2xl md:text-3xl font-black text-emerald-700 mt-2">-</p>
+          <p id="kpiPackagesSub" class="text-[11px] text-slate-500 mt-1">Aktif: -</p>
+        </article>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/admin/master/lokasi" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Lokasi</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Kelola Lokasi Wisata →</h2>
+          <p class="text-xs text-slate-500">Daftar lokasi, kota, jam operasional, dan status aktif.</p>
+        </a>
+        <a href="/admin/master/wahana" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">Wahana</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Wahana &amp; Tarif →</h2>
+          <p class="text-xs text-slate-500">Harga satuan tiket custom, relasi lokasi, &amp; status wahana.</p>
+        </a>
+        <a href="/admin/master/paket-bundling" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Bundling</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Paket Bundling →</h2>
+          <p class="text-xs text-slate-500">Kombinasi wahana terusan dengan harga paket hemat.</p>
+        </a>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Wahana Terbaru</h2>
+            <a href="/admin/master/wahana" class="text-xs font-bold text-teal-700 hover:underline">Lihat Semua →</a>
+          </div>
+          <div id="recentAttractions" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Paket Bundling Terbaru</h2>
+            <a href="/admin/master/paket-bundling" class="text-xs font-bold text-teal-700 hover:underline">Lihat Semua →</a>
+          </div>
+          <div id="recentPackages" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatRupiah } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'master', active: 'index', user });
+      if (user.role === 'SUPER_ADMIN') {
+        document.getElementById('btnBulkImport').classList.remove('hidden');
+      }
+
+      const alertBox = document.getElementById('alertBox');
+      async function fetchJson(url) {
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (res.status === 401) {
+          clearAuthSession();
+          window.location.replace('/admin-login');
+          return null;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Gagal memuat data (HTTP ${res.status}).`);
+        return data;
+      }
+
+      async function loadOverview() {
+        try {
+          const [locRes, attrRes, pkgRes] = await Promise.all([
+            fetchJson(`${API_BASE}/admin/locations`),
+            fetchJson(`${API_BASE}/admin/attractions`),
+            fetchJson(`${API_BASE}/admin/packages`)
+          ]);
+          const locs = Array.isArray(locRes?.locations) ? locRes.locations : (Array.isArray(locRes) ? locRes : []);
+          const attrs = Array.isArray(attrRes?.attractions) ? attrRes.attractions : (Array.isArray(attrRes) ? attrRes : []);
+          const pkgs = Array.isArray(pkgRes?.packages) ? pkgRes.packages : (Array.isArray(pkgRes) ? pkgRes : []);
+
+          document.getElementById('kpiLocations').textContent = locs.length;
+          document.getElementById('kpiLocationsSub').textContent = `Aktif: ${locs.filter((x) => x.is_active !== false).length}`;
+          document.getElementById('kpiAttractions').textContent = attrs.length;
+          document.getElementById('kpiAttractionsSub').textContent = `Aktif: ${attrs.filter((x) => x.is_active !== false).length}`;
+          document.getElementById('kpiPackages').textContent = pkgs.length;
+          document.getElementById('kpiPackagesSub').textContent = `Aktif: ${pkgs.filter((x) => x.is_active !== false).length}`;
+
+          document.getElementById('recentAttractions').innerHTML = attrs.length
+            ? attrs.slice(0, 6).map((a) => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(a.name)}</p>
+                    <p class="text-[10px] text-slate-500">${escapeHtml(a.location_name || `Lokasi #${a.location_id}`)}</p>
+                  </div>
+                  <span class="font-black text-teal-800 shrink-0">${formatRupiah(a.base_price ?? a.price ?? 0)}</span>
+                </div>
+              `).join('')
+            : '<p class="text-slate-400">Belum ada wahana.</p>';
+
+          document.getElementById('recentPackages').innerHTML = pkgs.length
+            ? pkgs.slice(0, 6).map((p) => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                    <p class="text-[10px] text-slate-500">${p.is_active !== false ? 'AKTIF' : 'NONAKTIF'}</p>
+                  </div>
+                  <span class="font-black text-emerald-700 shrink-0">${formatRupiah(p.package_price ?? p.bundle_price ?? p.price ?? 0)}</span>
+                </div>
+              `).join('')
+            : '<p class="text-slate-400">Belum ada paket bundling.</p>';
+        } catch (err) {
+          alertBox.textContent = err.message || 'Gagal memuat ringkasan katalog.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      loadOverview();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Monitoring Live Gerbang — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Gerbang &amp; Validasi</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight flex items-center gap-2 truncate">
+            Monitoring Live
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> LIVE
+            </span>
+          </h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
+          <input id="autoRefreshCb" type="checkbox" checked class="accent-teal-700" /> Auto 10 dtk
+        </label>
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-semibold"></div>
+
+      <p id="lastUpdated" class="text-xs text-slate-500">Menunggu sinkronisasi...</p>
+
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Total Masuk Hari Ini</p>
+          <p id="kpiIn" class="text-3xl font-black mt-2">0</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-700">Total Ditolak Hari Ini</p>
+          <p id="kpiReject" class="text-3xl font-black text-rose-600 mt-2">0</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Wahana Terpantau</p>
+          <p id="kpiWahana" class="text-3xl font-black text-slate-900 mt-2">0</p>
+        </article>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-900">Arus Pengunjung per Wahana (Hari Ini)</h2>
+        <div id="attractionsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <p class="text-xs text-slate-400">Memuat data wahana...</p>
+        </div>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200">
+          <h2 class="text-sm font-extrabold text-slate-900">Feed Scan Terakhir</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Waktu</th>
+                <th class="px-4 py-3 font-bold">Kode Tiket / Gelang</th>
+                <th class="px-4 py-3 font-bold">Wahana</th>
+                <th class="px-4 py-3 font-bold">Petugas</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+              </tr>
+            </thead>
+            <tbody id="feedBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN'];
+
+    const fmtTime = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+    };
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'gerbang',
+        active: 'monitoring-live',
+        user
+      });
+
+      let timer = null;
+      let allLogs = [];
+      let currentPage = 1;
+      const alertBox = document.getElementById('alertBox');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      function renderFeed() {
+        const body = document.getElementById('feedBody');
+        if (!allLogs.length) {
+          body.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada data scan.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? allLogs.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(allLogs.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = allLogs.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${allLogs.length} scan (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        body.innerHTML = slice.map((l) => {
+          const ok = l.scan_result === 'SUCCESS';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(fmtTime(l.scanned_at))}</td>
+              <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(l.unit_code || l.ticket_code || '-')}</td>
+              <td class="px-4 py-3 text-slate-700">${escapeHtml(l.attraction_name || '-')}</td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(l.scanner_name || '-')}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                  ${escapeHtml(l.scan_result || '-')}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function fetchLive() {
+        try {
+          const [liveRes, logRes] = await Promise.all([
+            fetch(`${API_BASE}/admin/gerbang/live`, { headers: getAuthHeaders() }),
+            fetch(`${API_BASE}/admin/scan-logs?limit=100`, { headers: getAuthHeaders() })
+          ]);
+          if (liveRes.status === 401 || logRes.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          if (!liveRes.ok) throw new Error('Gagal memuat endpoint /admin/gerbang/live.');
+
+          const live = await liveRes.json();
+          const logData = logRes.ok ? await logRes.json() : {};
+          allLogs = logData.scan_logs || live.recent_logs || live.recent_scans || logData.logs || [];
+          const attrs = live.by_attraction || live.attractions || [];
+          const summary = live.kpi || live.summary || live.stats || {};
+
+          document.getElementById('kpiIn').textContent = Number(
+            summary.success_today ?? summary.success_count ?? allLogs.filter((x) => x.scan_result === 'SUCCESS').length
+          ).toLocaleString('id-ID');
+          document.getElementById('kpiReject').textContent = Number(
+            summary.rejected_today ?? summary.rejected_count ?? allLogs.filter((x) => x.scan_result && x.scan_result !== 'SUCCESS').length
+          ).toLocaleString('id-ID');
+          document.getElementById('kpiWahana').textContent = Number(attrs.length).toLocaleString('id-ID');
+          document.getElementById('lastUpdated').textContent =
+            'Sinkron terakhir: ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB';
+
+          document.getElementById('attractionsGrid').innerHTML = attrs.length
+            ? attrs.map((a) => `
+                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
+                  <div class="font-extrabold text-sm text-slate-900">${escapeHtml(a.attraction_name || a.name)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(a.location_name || '')}</div>
+                  <div class="flex gap-3 mt-2 text-xs font-bold">
+                    <span class="text-emerald-700">Sukses: ${Number(a.success_count ?? a.total_success ?? 0)}</span>
+                    <span class="text-rose-600">Tolak: ${Number(a.rejected_count ?? a.total_rejected ?? 0)}</span>
+                  </div>
+                </div>
+              `).join('')
+            : '<p class="text-xs text-slate-400">Belum ada aktivitas wahana hari ini.</p>';
+
+          renderFeed();
+          alertBox.classList.add('hidden');
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      function setupTimer() {
+        if (timer) clearInterval(timer);
+        if (document.getElementById('autoRefreshCb').checked) {
+          timer = setInterval(fetchLive, 10000);
+        }
+      }
+
+      document.getElementById('btnRefresh').addEventListener('click', fetchLive);
+      document.getElementById('autoRefreshCb').addEventListener('change', setupTimer);
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderFeed(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderFeed(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderFeed(); });
+      fetchLive();
+      setupTimer();
+    }
+  </script>
+</body>
+</html>

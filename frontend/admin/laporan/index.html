@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Eksekutif — Laporan & Analitik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Laporan & Analitik</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Eksekutif</h1>
+        </div>
+      </div>
+      <span id="roleBadge" class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 text-[11px] font-bold shrink-0">-</span>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-3">
+        <form id="filterForm" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+            <input id="dateFrom" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label for="dateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="dateTo" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Terapkan
+          </button>
+        </form>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-range="7" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">7 Hari</button>
+          <button type="button" data-range="30" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">30 Hari</button>
+          <button type="button" data-range="month" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Bulan Ini</button>
+        </div>
+      </section>
+
+      <!-- KPI Utama -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article id="kpiFinanceCard" class="hidden bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Net Revenue</p>
+          <p id="statNet" class="text-xl md:text-2xl font-black mt-2">-</p>
+          <p id="statOrders" class="text-[11px] text-slate-400 mt-1">0 order PAID</p>
+        </article>
+        <article id="kpiVisitorsCard" class="hidden bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Pengunjung (Pax)</p>
+          <p id="statVisitors" class="text-xl md:text-2xl font-black text-teal-800 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Dari transaksi PAID</p>
+        </article>
+        <article id="kpiNoShowCard" class="hidden bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-700">Tiket No-Show</p>
+          <p id="statNoShow" class="text-xl md:text-2xl font-black text-amber-700 mt-2">-</p>
+          <p id="statNoShowRev" class="text-[11px] text-slate-500 mt-1">Nilai: -</p>
+        </article>
+        <article id="kpiCrowdCard" class="hidden bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-cyan-700">Total Scan Masuk</p>
+          <p id="statScans" class="text-xl md:text-2xl font-black text-cyan-800 mt-2">-</p>
+          <p id="statTopLoc" class="text-[11px] text-slate-500 mt-1 truncate">Teramai: -</p>
+        </article>
+        <article id="kpiPromoCard" class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Paket & Promo Aktif</p>
+          <p id="statPromoUsed" class="text-xl md:text-2xl font-black text-emerald-700 mt-2">-</p>
+          <p id="statPromoSub" class="text-[11px] text-slate-500 mt-1">Penggunaan promo periode</p>
+        </article>
+      </section>
+
+      <!-- Pintasan Halaman Laporan -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <a id="linkPengunjung" href="/admin/laporan/pengunjung" class="hidden bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Trafik</span>
+          <h2 class="text-sm font-extrabold text-slate-900 pt-1">Tren Pengunjung →</h2>
+          <p class="text-xs text-slate-500">Harian/mingguan/bulanan & per lokasi wisata.</p>
+        </a>
+        <a id="linkKepadatan" href="/admin/laporan/kepadatan" class="hidden bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">Wahana</span>
+          <h2 class="text-sm font-extrabold text-slate-900 pt-1">Kepadatan Wahana →</h2>
+          <p class="text-xs text-slate-500">Distribusi scan wahana & jam puncak WIB.</p>
+        </a>
+        <a id="linkNoShow" href="/admin/laporan/no-show" class="hidden bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Jadwal</span>
+          <h2 class="text-sm font-extrabold text-slate-900 pt-1">No-Show & Re-schedule →</h2>
+          <p class="text-xs text-slate-500">Tiket hangus & statistik perubahan jadwal.</p>
+        </a>
+        <a href="/admin/laporan/performa-promo" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Marketing</span>
+          <h2 class="text-sm font-extrabold text-slate-900 pt-1">Performa Paket & Promo →</h2>
+          <p class="text-xs text-slate-500">Bundling vs Custom, paket terlaris, & voucher.</p>
+        </a>
+      </section>
+
+      <!-- Highlight Paket & Bundling vs Custom -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Bundling vs Custom</h2>
+            <a href="/admin/laporan/performa-promo" class="text-xs font-bold text-teal-700 hover:underline">Detail →</a>
+          </div>
+          <div id="orderTypesList" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Top 5 Paket Terlaris</h2>
+            <a href="/admin/laporan/performa-promo" class="text-xs font-bold text-teal-700 hover:underline">Semua →</a>
+          </div>
+          <div id="topPackagesList" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar, ROLE_LABELS } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING'];
+    const FIN_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN'];
+    const CROWD_ROLES = ['SUPER_ADMIN', 'MANAJEMEN'];
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'laporan',
+        active: 'index',
+        user
+      });
+
+      document.getElementById('roleBadge').textContent = ROLE_LABELS[user.role] || user.role;
+
+      const canFinance = FIN_ROLES.includes(user.role);
+      const canCrowd = CROWD_ROLES.includes(user.role);
+
+      if (canFinance) {
+        document.getElementById('kpiFinanceCard').classList.remove('hidden');
+        document.getElementById('kpiVisitorsCard').classList.remove('hidden');
+        document.getElementById('kpiNoShowCard').classList.remove('hidden');
+        document.getElementById('linkNoShow').classList.remove('hidden');
+        document.getElementById('kpiPromoCard').classList.add('hidden');
+      }
+      if (canCrowd) {
+        document.getElementById('kpiCrowdCard').classList.remove('hidden');
+        document.getElementById('linkPengunjung').classList.remove('hidden');
+        document.getElementById('linkKepadatan').classList.remove('hidden');
+      }
+
+      const today = getTodayWib();
+      const dateFromEl = document.getElementById('dateFrom');
+      const dateToEl = document.getElementById('dateTo');
+      dateFromEl.value = addDays(today, -29);
+      dateToEl.value = today;
+
+      function showAlert(msg) {
+        const el = document.getElementById('alertBox');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      async function fetchJson(url) {
+        const resp = await fetch(url, { headers: getAuthHeaders() });
+        if (resp.status === 401) {
+          clearAuthSession();
+          window.location.replace('/admin-login');
+          return null;
+        }
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        return data;
+      }
+
+      async function loadData() {
+        showAlert('');
+        const df = dateFromEl.value;
+        const dt = dateToEl.value;
+        if (df && dt && df > dt) {
+          showAlert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+          return;
+        }
+        const qs = new URLSearchParams();
+        if (df) qs.set('date_from', df);
+        if (dt) qs.set('date_to', dt);
+        const qStr = qs.toString() ? `?${qs.toString()}` : '';
+
+        try {
+          const [promoRes, finRes, noShowRes, crowdRes] = await Promise.all([
+            fetchJson(`${API_BASE}/admin/reports/promos-packages${qStr}`),
+            canFinance ? fetchJson(`${API_BASE}/admin/reports/finance${qStr}`) : Promise.resolve(null),
+            canFinance ? fetchJson(`${API_BASE}/admin/reports/no-show${qStr}`) : Promise.resolve(null),
+            canCrowd ? fetchJson(`${API_BASE}/admin/reports/crowding${qStr}`) : Promise.resolve(null)
+          ]);
+
+          if (promoRes) {
+            const types = Array.isArray(promoRes.order_types) ? promoRes.order_types : [];
+            const pkgs = Array.isArray(promoRes.packages) ? promoRes.packages : [];
+            const promos = Array.isArray(promoRes.promos) ? promoRes.promos : [];
+
+            const totalPromoUses = promos.reduce((acc, p) => acc + Number(p.orders_used_in_range || 0), 0);
+            document.getElementById('statPromoUsed').textContent = `${totalPromoUses.toLocaleString('id-ID')} order`;
+            document.getElementById('statPromoSub').textContent = `${promos.filter((p) => p.is_active).length} promo aktif`;
+
+            const totalTypeNet = types.reduce((acc, t) => acc + Number(t.net_revenue || 0), 0);
+            document.getElementById('orderTypesList').innerHTML = types.length
+              ? types.map((t) => {
+                  const val = Number(t.net_revenue || 0);
+                  const pct = totalTypeNet > 0 ? Math.round((val / totalTypeNet) * 100) : 0;
+                  return `
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900">${escapeHtml(t.order_type)} <span class="text-slate-400 font-normal">(${Number(t.orders_count || 0)} order / ${Number(t.total_visitors || 0)} pax)</span></span>
+                        <span class="font-black text-teal-800">${formatRupiah(val)} (${pct}%)</span>
+                      </div>
+                      <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full rounded-full bg-teal-600" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+              : '<p class="text-slate-400">Belum ada data penjualan paket/custom.</p>';
+
+            document.getElementById('topPackagesList').innerHTML = pkgs.length
+              ? pkgs.slice(0, 5).map((p, idx) => `
+                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="font-bold text-slate-900 truncate">#${idx + 1} ${escapeHtml(p.package_name)}</p>
+                      <p class="text-[10px] text-slate-500">${Number(p.orders_count || 0)} order • ${Number(p.total_visitors || 0)} pax</p>
+                    </div>
+                    <span class="font-black text-slate-900 shrink-0">${formatRupiah(p.net_revenue)}</span>
+                  </div>
+                `).join('')
+              : '<p class="text-slate-400">Belum ada paket terjual pada periode ini.</p>';
+          }
+
+          if (finRes) {
+            const t = finRes.totals || {};
+            document.getElementById('statNet').textContent = formatRupiah(t.net_revenue);
+            document.getElementById('statOrders').textContent = `${Number(t.total_orders_paid || 0).toLocaleString('id-ID')} order PAID`;
+            document.getElementById('statVisitors').textContent = Number(t.total_visitors || 0).toLocaleString('id-ID');
+          }
+
+          if (noShowRes) {
+            const s = noShowRes.summary || {};
+            document.getElementById('statNoShow').textContent = `${Number(s.no_show_tickets || 0).toLocaleString('id-ID')} tiket`;
+            document.getElementById('statNoShowRev').textContent = `Nilai: ${formatRupiah(s.no_show_revenue)} (${Number(s.no_show_visitors || 0)} pax)`;
+          }
+
+          if (crowdRes) {
+            const locs = Array.isArray(crowdRes.by_location) ? crowdRes.by_location : [];
+            const totalScans = locs.reduce((acc, l) => acc + Number(l.total_success_scans || 0), 0);
+            document.getElementById('statScans').textContent = totalScans.toLocaleString('id-ID');
+            document.getElementById('statTopLoc').textContent = locs.length
+              ? `Teramai: ${locs[0].location_name}`
+              : 'Teramai: -';
+          }
+        } catch (err) {
+          showAlert(err.message || 'Gagal memuat ringkasan laporan.');
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadData();
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          const now = getTodayWib();
+          dateToEl.value = now;
+          if (r === 'month') {
+            dateFromEl.value = `${now.slice(0, 7)}-01`;
+          } else {
+            dateFromEl.value = addDays(now, -(Number(r) - 1));
+          }
+          loadData();
+        });
+      });
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

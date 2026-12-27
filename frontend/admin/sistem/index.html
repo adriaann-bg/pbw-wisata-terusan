@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Sistem — Sistem &amp; RBAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Sistem &amp; RBAC</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Sistem</h1>
+        </div>
+      </div>
+      <a href="/admin/sistem/akun-staf" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shrink-0 transition">Kelola Akun Staf</a>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Total Akun Staf</p>
+          <p id="kpiUsers" class="text-2xl md:text-3xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Semua role internal</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Staf Aktif</p>
+          <p id="kpiActive" class="text-2xl md:text-3xl font-black text-emerald-700 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Dapat login ke portal</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Log Bulk Import</p>
+          <p id="kpiLogs" class="text-2xl md:text-3xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Riwayat unggah CSV</p>
+        </article>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/admin/sistem/akun-staf" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">RBAC</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Akun Staf &amp; Role →</h2>
+          <p class="text-xs text-slate-500">Tambah staf, atur role &amp; pos loket, serta aktif/nonaktifkan akun.</p>
+        </a>
+        <a href="/admin/sistem/import-staf" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">CSV</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Bulk Import Staf →</h2>
+          <p class="text-xs text-slate-500">Buat banyak akun staf sekaligus dengan password sementara otomatis.</p>
+        </a>
+        <a href="/admin/sistem/audit-import" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Audit</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Audit Import Logs →</h2>
+          <p class="text-xs text-slate-500">Pantau siapa mengimpor file apa, jumlah berhasil &amp; dilewati.</p>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'sistem', active: 'index', user });
+      const alertBox = document.getElementById('alertBox');
+
+      async function loadOverview() {
+        try {
+          const [uRes, lRes] = await Promise.all([
+            fetch(`${API_BASE}/admin/users`, { headers: getAuthHeaders() }),
+            fetch(`${API_BASE}/admin/import-logs`, { headers: getAuthHeaders() })
+          ]);
+          if (uRes.status === 401 || lRes.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const uData = await uRes.json().catch(() => ({}));
+          const lData = await lRes.json().catch(() => ({}));
+          const users = Array.isArray(uData.users) ? uData.users : (Array.isArray(uData) ? uData : []);
+          const logs = Array.isArray(lData.logs) ? lData.logs : (Array.isArray(lData.import_logs) ? lData.import_logs : (Array.isArray(lData) ? lData : []));
+
+          document.getElementById('kpiUsers').textContent = users.length;
+          document.getElementById('kpiActive').textContent = users.filter((x) => x.is_active !== false).length;
+          document.getElementById('kpiLogs').textContent = logs.length;
+        } catch (err) {
+          alertBox.textContent = err.message || 'Gagal memuat ringkasan sistem.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      loadOverview();
+    }
+  </script>
+</body>
+</html>

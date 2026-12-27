@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Pengunjung — Admin Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold flex items-center justify-center shrink-0"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Modul Pengunjung</p>
+          <h1 class="text-base md:text-lg font-extrabold text-slate-900 truncate">Ringkasan Pengunjung</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          href="/admin/pengunjung/riwayat"
+          class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+        >
+          Cek Riwayat
+        </a>
+        <a
+          href="/admin/pengunjung/master"
+          class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition"
+        >
+          Master Data
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5">
+      <div id="alertBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-semibold"></div>
+      <div id="scopeNotice" class="hidden rounded-xl border border-teal-200 bg-teal-50 text-teal-900 px-4 py-2.5 text-xs font-medium"></div>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Total Pelanggan</p>
+          <p id="kpiTotal" class="text-2xl md:text-3xl font-black mt-2">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Member &amp; Guest Buyer</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Akun Member</p>
+          <p id="kpiMembers" class="text-2xl md:text-3xl font-black text-teal-800 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Terdaftar resmi</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Guest Buyer</p>
+          <p id="kpiGuests" class="text-2xl md:text-3xl font-black text-slate-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Tanpa akun member</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-700">Repeat Buyer</p>
+          <p id="kpiRepeat" class="text-2xl md:text-3xl font-black text-amber-700 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">&ge; 2 transaksi lunas</p>
+        </article>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">8 Pelanggan Terbaru</h2>
+            <p class="text-[11px] text-slate-500">Klik tombol Riwayat untuk membuka drawer Quick View.</p>
+          </div>
+          <a href="/admin/pengunjung/master" class="text-xs font-bold text-teal-700 hover:underline shrink-0">
+            Lihat Semua &rarr;
+          </a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Nama</th>
+                <th class="px-4 py-3 font-bold">Kontak</th>
+                <th class="px-4 py-3 font-bold">Tipe</th>
+                <th class="px-4 py-3 font-bold text-right">Order Lunas</th>
+                <th class="px-4 py-3 font-bold text-right">Total Belanja</th>
+                <th class="px-4 py-3 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="recentBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat data pengunjung...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = [
+      'SUPER_ADMIN',
+      'MANAJEMEN',
+      'MARKETING',
+      'CS_TICKETING',
+      'LOKET_UTAMA',
+      'SUB_LOKET'
+    ];
+
+    const CUSTOMER_BADGE = {
+      SUPER_ADMIN: { cls: 'bg-violet-100 text-violet-800', label: 'SUPER_ADMIN' },
+      MEMBER: { cls: 'bg-teal-100 text-teal-800', label: 'MEMBER' },
+      GUEST_BUYER: { cls: 'bg-slate-200 text-slate-700', label: 'GUEST_BUYER' }
+    };
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'pengunjung',
+        active: 'index',
+        user
+      });
+
+      const alertBox = document.getElementById('alertBox');
+      const scopeNotice = document.getElementById('scopeNotice');
+      let currentRows = [];
+
+      async function loadOverview() {
+        try {
+          const res = await fetch(`${API_BASE}/admin/customers?limit=8&offset=0`, {
+            headers: getAuthHeaders()
+          });
+          if (res.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat ringkasan pengunjung.');
+
+          const s = data.summary || {};
+          document.getElementById('kpiTotal').textContent = Number(s.total_customers || 0).toLocaleString('id-ID');
+          document.getElementById('kpiMembers').textContent = Number(s.total_members ?? s.member_count ?? 0).toLocaleString('id-ID');
+          document.getElementById('kpiGuests').textContent = Number(s.total_guests ?? s.guest_count ?? 0).toLocaleString('id-ID');
+          document.getElementById('kpiRepeat').textContent = Number(s.repeat_customers || 0).toLocaleString('id-ID');
+
+          if (data.permissions) {
+            const parts = [];
+            if (data.permissions.pii_masked) {
+              parts.push('Data kontak (email/HP) disamarkan sesuai hak akses role.');
+            }
+            if (data.permissions.channel_scope && data.permissions.channel_scope !== 'ALL') {
+              parts.push(`Cakupan kanal dibatasi ke: ${data.permissions.channel_scope}.`);
+            }
+            if (parts.length) {
+              scopeNotice.textContent = parts.join(' ');
+              scopeNotice.classList.remove('hidden');
+            }
+          }
+
+          currentRows = Array.isArray(data.customers) ? data.customers : [];
+          const tbody = document.getElementById('recentBody');
+          if (!currentRows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data pengunjung.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = currentRows.map((c, idx) => {
+            const typeKey = String(c.customer_type || 'GUEST_BUYER').toUpperCase();
+            const badge = CUSTOMER_BADGE[typeKey] || CUSTOMER_BADGE.GUEST_BUYER;
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-4 py-3">
+                  <div class="font-bold text-slate-900">${escapeHtml(c.full_name || '-')}</div>
+                  ${c.customer_code ? `<div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.customer_code)}</div>` : ''}
+                </td>
+                <td class="px-4 py-3 text-slate-600">
+                  <div>${escapeHtml(c.email || '-')}</div>
+                  ${c.phone ? `<div class="text-[11px] text-slate-400 font-mono">${escapeHtml(c.phone)}</div>` : ''}
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge.cls}">
+                    ${escapeHtml(badge.label)}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right font-bold text-slate-800">${Number(c.total_orders_paid || 0)}</td>
+                <td class="px-4 py-3 text-right font-bold text-teal-700">${formatRupiah(c.total_spent || 0)}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-quick-idx="${idx}"
+                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition"
+                  >
+                    Riwayat
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          tbody.querySelectorAll('[data-quick-idx]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const c = currentRows[Number(btn.dataset.quickIdx)] || {};
+              const query = {
+                customer_id: c.id || '',
+                customer_code: c.customer_code || '',
+                email: c.email || '',
+                phone: c.phone || '',
+                q: c.customer_code || c.email || c.phone || c.full_name || ''
+              };
+              openCustomerHistoryDrawer({
+                user,
+                from: 'pengunjung',
+                query
+              });
+            });
+          });
+        } catch (err) {
+          alertBox.textContent = err.message || 'Gagal memuat data pengunjung.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      loadOverview();
+    }
+  </script>
+</body>
+</html>

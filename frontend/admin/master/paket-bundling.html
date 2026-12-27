@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Paket Bundling — Master Katalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Master Katalog</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Paket Bundling</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">Muat Ulang</button>
+        <button id="btnAdd" type="button" class="hidden px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">+ Tambah Paket</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <input id="searchInput" type="search" placeholder="Cari nama paket..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-72 focus:outline-none focus:border-teal-600" />
+        <span id="countBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 paket</span>
+      </section>
+
+      <section id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <p class="text-xs text-slate-400">Memuat paket bundling...</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Utama: Tambah / Edit Paket Bundling -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-xl max-h-[90vh] bg-white border border-slate-200 rounded-2xl shadow-xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">Tambah Paket Bundling</h2>
+        <button id="modalClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold" aria-label="Tutup">✕</button>
+      </div>
+      <form id="pkgForm" class="p-5 space-y-3.5 text-xs overflow-y-auto">
+        <input id="pkgId" type="hidden" />
+        <div id="modalAlert" class="hidden rounded-xl px-3 py-2 text-[11px] font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+        <!-- 1. Nama Paket -->
+        <div>
+          <label for="pkgName" class="block font-bold text-slate-700 mb-1">Nama Paket <span class="text-rose-600">*</span></label>
+          <input id="pkgName" type="text" required placeholder="Contoh: Paket Terusan 2 Lokasi" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+
+        <!-- 2. Harga -->
+        <div>
+          <label for="pkgPrice" class="block font-bold text-slate-700 mb-1">Harga Bundling (Rp) <span class="text-rose-600">*</span></label>
+          <input id="pkgPrice" type="number" min="0" step="100" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600" />
+        </div>
+
+        <!-- Deskripsi (Opsional) -->
+        <div>
+          <label for="pkgDesc" class="block font-bold text-slate-700 mb-1">Deskripsi <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <textarea id="pkgDesc" rows="2" placeholder="Keterangan singkat paket bundling..." class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-teal-600"></textarea>
+        </div>
+
+        <!-- 3 & 4. Slot Lokasi Wisata + Auto Tambah Lokasi -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-bold text-slate-700">Lokasi Wisata &amp; Wahana <span class="text-rose-600">*</span></p>
+            <span id="totalSelectedBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">0 wahana dipilih</span>
+          </div>
+          <div id="locationSlotsContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 5. Paket Aktif -->
+        <label class="flex items-center gap-2 pt-1 font-bold text-slate-700 cursor-pointer select-none">
+          <input id="pkgActive" type="checkbox" checked class="rounded border-slate-300 accent-teal-700 w-4 h-4" />
+          Paket Aktif
+        </label>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button id="btnCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold">Batal</button>
+          <button id="btnSave" type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Popup Modal: Checklist Wahana per Lokasi -->
+  <div id="attrPopup" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div id="attrPopupBackdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-[1px]"></div>
+    <section class="relative z-10 w-full max-w-md max-h-[85vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0 gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Checklist Wahana</p>
+          <h3 id="attrPopupTitle" class="text-sm font-extrabold text-slate-900 truncate">Pilih Wahana</h3>
+        </div>
+        <button id="attrPopupClose" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold shrink-0" aria-label="Tutup popup">✕</button>
+      </div>
+
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 text-[11px]">
+        <div class="flex items-center gap-2">
+          <button id="btnSelectAllAttrs" type="button" class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold transition">
+            Pilih semua wahana
+          </button>
+          <button id="btnClearAllAttrs" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition">
+            Hapus semua wahana
+          </button>
+        </div>
+      </div>
+
+      <div id="attrPopupList" class="p-4 space-y-2 overflow-y-auto text-xs flex-1"></div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <span id="attrPopupCount" class="text-[11px] font-bold text-slate-600">0 wahana dipilih</span>
+        <button id="btnAttrPopupDone" type="button" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Selesai
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatRupiah } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'master', active: 'paket-bundling', user });
+      const canWrite = user.role === 'SUPER_ADMIN';
+      if (canWrite) document.getElementById('btnAdd').classList.remove('hidden');
+
+      let packages = [];
+      let attractions = [];
+      let locations = [];
+
+      // State slot lokasi pada modal: [{ key, locationId, attractionIds: Set<string>, isEditing: boolean }]
+      let locationSlots = [];
+      let slotCounter = 0;
+      let activePopupSlotKey = null;
+
+      const alertBox = document.getElementById('alertBox');
+      const modal = document.getElementById('modal');
+      const modalAlert = document.getElementById('modalAlert');
+      const searchInput = document.getElementById('searchInput');
+      const slotsContainer = document.getElementById('locationSlotsContainer');
+
+      const attrPopup = document.getElementById('attrPopup');
+      const attrPopupTitle = document.getElementById('attrPopupTitle');
+      const attrPopupList = document.getElementById('attrPopupList');
+      const attrPopupCount = document.getElementById('attrPopupCount');
+
+      function showAlert(msg, type = 'error') {
+        if (!msg) { alertBox.classList.add('hidden'); return; }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+        alertBox.textContent = msg;
+      }
+
+      function showModalAlert(msg) {
+        if (!msg) { modalAlert.classList.add('hidden'); return; }
+        modalAlert.textContent = msg;
+        modalAlert.classList.remove('hidden');
+      }
+
+      function getLocationName(locId) {
+        const found = locations.find((l) => String(l.id) === String(locId));
+        return found ? found.name : 'Lokasi Wisata';
+      }
+
+      function getAttractionsByLocation(locId) {
+        return attractions.filter((a) => String(a.location_id) === String(locId));
+      }
+
+      function getAllSelectedAttractionIds() {
+        const ids = new Set();
+        for (const slot of locationSlots) {
+          if (!slot.locationId) continue;
+          for (const id of slot.attractionIds) ids.add(String(id));
+        }
+        return [...ids];
+      }
+
+      function updateTotalSelectedBadge() {
+        const total = getAllSelectedAttractionIds().length;
+        document.getElementById('totalSelectedBadge').textContent = `${total} wahana dipilih`;
+      }
+
+      function createSlot(locationId = '', attractionIds = [], isEditing = false) {
+        slotCounter += 1;
+        return {
+          key: `slot-${slotCounter}`,
+          locationId: locationId ? String(locationId) : '',
+          attractionIds: new Set((attractionIds || []).map(String)),
+          isEditing: Boolean(isEditing)
+        };
+      }
+
+      function renderLocationSlots() {
+        updateTotalSelectedBadge();
+
+        if (!locations.length) {
+          slotsContainer.innerHTML = '<div class="border border-dashed border-slate-300 rounded-xl p-3 text-slate-400">Belum ada lokasi wisata terdaftar.</div>';
+          return;
+        }
+
+        const chosenLocIds = new Set(locationSlots.map((s) => s.locationId).filter(Boolean));
+        const hasEmptySlot = locationSlots.some((s) => !s.locationId);
+        const hasRemainingLocations = locations.some((l) => !chosenLocIds.has(String(l.id)));
+
+        const slotCardsHtml = locationSlots.map((slot, idx) => {
+          const locAttrs = slot.locationId ? getAttractionsByLocation(slot.locationId) : [];
+          const selectedNames = locAttrs
+            .filter((a) => slot.attractionIds.has(String(a.id)))
+            .map((a) => a.name);
+
+          // Dropdown pilihan lokasi (jika slot masih kosong atau sedang mode Edit)
+          if (!slot.locationId || slot.isEditing) {
+            const optionsHtml = locations.map((l) => {
+              const lid = String(l.id);
+              const disabled = chosenLocIds.has(lid) && lid !== slot.locationId;
+              return `<option value="${escapeHtml(lid)}" ${lid === slot.locationId ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${escapeHtml(l.name)}${disabled ? ' (sudah dipilih)' : ''}</option>`;
+            }).join('');
+
+            return `
+              <div class="border border-slate-300 rounded-xl p-3 bg-slate-50 flex items-center gap-2" data-slot-key="${escapeHtml(slot.key)}">
+                <select data-slot-select="${escapeHtml(slot.key)}" class="flex-1 min-w-0 border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-600">
+                  <option value="">Pilih lokasi wisata</option>
+                  ${optionsHtml}
+                </select>
+                ${slot.locationId ? `
+                  <button type="button" data-slot-cancel-edit="${escapeHtml(slot.key)}" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-600 shrink-0">Batal</button>
+                ` : (idx > 0 ? `
+                  <button type="button" data-slot-remove="${escapeHtml(slot.key)}" title="Hapus slot" class="w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold shrink-0 flex items-center justify-center">✕</button>
+                ` : '')}
+              </div>
+            `;
+          }
+
+          // Card lokasi terpilih + tombol aksi di kanan: Edit, Silang, Checklist Wahana
+          return `
+            <div class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm flex items-start justify-between gap-3" data-slot-key="${escapeHtml(slot.key)}">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-slate-900 truncate">${escapeHtml(getLocationName(slot.locationId))}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${slot.attractionIds.size ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${slot.attractionIds.size}/${locAttrs.length} wahana
+                  </span>
+                </div>
+                ${selectedNames.length
+                  ? `<div class="flex flex-wrap gap-1">${selectedNames.map((n) => `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(n)}</span>`).join('')}</div>`
+                  : `<p class="text-[11px] text-amber-700">Belum ada wahana dipilih. Klik tombol checklist wahana.</p>`
+                }
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-slot-checklist="${escapeHtml(slot.key)}" title="Checklist Wahana" class="w-8 h-8 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 flex items-center justify-center transition" aria-label="Checklist Wahana">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                </button>
+                <button type="button" data-slot-edit="${escapeHtml(slot.key)}" title="Edit Lokasi" class="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center transition" aria-label="Edit Lokasi">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14" />
+                  </svg>
+                </button>
+                <button type="button" data-slot-remove="${escapeHtml(slot.key)}" title="Hapus Lokasi" class="w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center transition" aria-label="Hapus Lokasi">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Setelah lokasi wisata pertama terisi & masih ada lokasi tersisa -> tampilkan card "Tambah lokasi wisata [+]"
+        const showAddNextCard = locationSlots.some((s) => s.locationId) && !hasEmptySlot && hasRemainingLocations;
+        const addNextCardHtml = showAddNextCard ? `
+          <button type="button" id="btnAddLocationSlot" class="w-full border-2 border-dashed border-slate-300 hover:border-teal-600 bg-slate-50 hover:bg-teal-50/50 rounded-xl px-4 py-3 text-xs font-bold text-slate-600 hover:text-teal-800 flex items-center justify-center gap-2 transition">
+            <span>Tambah lokasi wisata</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+        ` : '';
+
+        slotsContainer.innerHTML = slotCardsHtml + addNextCardHtml;
+      }
+
+      function updatePopupCount(slot) {
+        const locAttrs = getAttractionsByLocation(slot.locationId);
+        attrPopupCount.textContent = `${slot.attractionIds.size}/${locAttrs.length} wahana dipilih`;
+      }
+
+      function openAttrPopup(slotKey) {
+        const slot = locationSlots.find((s) => s.key === slotKey);
+        if (!slot || !slot.locationId) return;
+        activePopupSlotKey = slotKey;
+        const locName = getLocationName(slot.locationId);
+        const locAttrs = getAttractionsByLocation(slot.locationId);
+
+        attrPopupTitle.textContent = locName;
+        if (!locAttrs.length) {
+          attrPopupList.innerHTML = '<p class="text-slate-400 text-center py-6">Belum ada wahana pada lokasi ini.</p>';
+        } else {
+          attrPopupList.innerHTML = locAttrs.map((a) => {
+            const aid = String(a.id);
+            const checked = slot.attractionIds.has(aid);
+            return `
+              <label class="flex items-center justify-between gap-3 border rounded-xl px-3.5 py-2.5 cursor-pointer transition ${checked ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-400'}">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-800 truncate">${escapeHtml(a.name)}</div>
+                  <div class="text-[11px] text-slate-500">${formatRupiah(a.base_price ?? a.price ?? 0)}</div>
+                </div>
+                <input type="checkbox" data-popup-attr="${escapeHtml(aid)}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 accent-teal-700 shrink-0" />
+              </label>
+            `;
+          }).join('');
+        }
+        updatePopupCount(slot);
+        attrPopup.classList.remove('hidden');
+      }
+
+      function closeAttrPopup() {
+        attrPopup.classList.add('hidden');
+        activePopupSlotKey = null;
+        renderLocationSlots();
+      }
+
+      function getPackageAttrIds(pkg) {
+        if (Array.isArray(pkg.attraction_ids)) return pkg.attraction_ids;
+        if (Array.isArray(pkg.attractions)) return pkg.attractions.map((x) => x.id ?? x.attraction_id);
+        return [];
+      }
+
+      function openModal(pkg = null) {
+        showModalAlert('');
+        document.getElementById('modalTitle').textContent = pkg ? 'Edit Paket Bundling' : 'Tambah Paket Bundling';
+        document.getElementById('pkgId').value = pkg?.id ?? '';
+        document.getElementById('pkgName').value = pkg?.name ?? '';
+        document.getElementById('pkgPrice').value = pkg?.package_price ?? pkg?.bundle_price ?? pkg?.price ?? 0;
+        document.getElementById('pkgDesc').value = pkg?.description ?? '';
+        document.getElementById('pkgActive').checked = pkg ? pkg.is_active !== false : true;
+
+        locationSlots = [];
+        if (pkg) {
+          const pkgAttrIds = getPackageAttrIds(pkg).map(String);
+          const grouped = new Map();
+          for (const aid of pkgAttrIds) {
+            const attr = attractions.find((a) => String(a.id) === aid);
+            if (!attr || !attr.location_id) continue;
+            const lid = String(attr.location_id);
+            if (!grouped.has(lid)) grouped.set(lid, []);
+            grouped.get(lid).push(aid);
+          }
+          for (const [lid, ids] of grouped.entries()) {
+            locationSlots.push(createSlot(lid, ids, false));
+          }
+        }
+        if (locationSlots.length === 0) {
+          locationSlots.push(createSlot('', [], false));
+        }
+
+        renderLocationSlots();
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        attrPopup.classList.add('hidden');
+        activePopupSlotKey = null;
+        modal.classList.add('hidden');
+        showModalAlert('');
+      }
+
+      function renderGrid() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q ? packages.filter((p) => String(p.name || '').toLowerCase().includes(q)) : packages;
+        document.getElementById('countBadge').textContent = `${filtered.length} paket`;
+        const grid = document.getElementById('cardsGrid');
+        if (!filtered.length) {
+          grid.innerHTML = '<p class="text-xs text-slate-400">Tidak ada paket bundling.</p>';
+          return;
+        }
+        grid.innerHTML = filtered.map((p) => {
+          const active = p.is_active !== false;
+          const attrNames = Array.isArray(p.attractions)
+            ? p.attractions.map((a) => a.name).filter(Boolean)
+            : getPackageAttrIds(p).map((id) => attractions.find((a) => String(a.id) === String(id))?.name).filter(Boolean);
+          return `
+            <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h2 class="text-sm font-extrabold text-slate-900">${escapeHtml(p.name)}</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${active ? 'AKTIF' : 'NONAKTIF'}</span>
+                </div>
+                <p class="text-xl font-black text-teal-800">${formatRupiah(p.package_price ?? p.bundle_price ?? p.price ?? 0)}</p>
+                ${p.description ? `<p class="text-xs text-slate-500">${escapeHtml(p.description)}</p>` : ''}
+                ${attrNames.length ? `<div class="flex flex-wrap gap-1 pt-1">${attrNames.map((n) => `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+              </div>
+              ${canWrite ? `
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                  <button type="button" data-edit="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">Edit</button>
+                  <button type="button" data-del="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        showAlert('');
+        try {
+          const [pkgRes, attrRes, locRes] = await Promise.all([
+            fetch(`${API_BASE}/admin/packages`, { headers: getAuthHeaders() }),
+            fetch(`${API_BASE}/admin/attractions`, { headers: getAuthHeaders() }),
+            fetch(`${API_BASE}/admin/locations`, { headers: getAuthHeaders() }).catch(() => null)
+          ]);
+          if (pkgRes.status === 401 || attrRes.status === 401 || locRes?.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const pkgData = await pkgRes.json().catch(() => ({}));
+          const attrData = await attrRes.json().catch(() => ({}));
+          if (!pkgRes.ok) throw new Error(pkgData.error || 'Gagal memuat paket bundling.');
+
+          packages = Array.isArray(pkgData.packages) ? pkgData.packages : (Array.isArray(pkgData) ? pkgData : []);
+          attractions = Array.isArray(attrData.attractions) ? attrData.attractions : (Array.isArray(attrData) ? attrData : []);
+
+          let loadedLocs = [];
+          if (locRes && locRes.ok) {
+            const locData = await locRes.json().catch(() => ({}));
+            loadedLocs = Array.isArray(locData.locations) ? locData.locations : (Array.isArray(locData) ? locData : []);
+          }
+          // Fallback otomatis jika endpoint lokasi tidak tersedia: bentuk daftar lokasi dari data wahana
+          if (!loadedLocs.length && attractions.length) {
+            const map = new Map();
+            for (const a of attractions) {
+              if (!a.location_id) continue;
+              const lid = String(a.location_id);
+              if (!map.has(lid)) map.set(lid, { id: lid, name: a.location_name || 'Lokasi Wisata' });
+            }
+            loadedLocs = [...map.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+          }
+          locations = loadedLocs;
+
+          renderGrid();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      // Event delegation untuk slot lokasi wisata
+      slotsContainer.addEventListener('change', (e) => {
+        const select = e.target.closest('[data-slot-select]');
+        if (!select) return;
+        const key = select.dataset.slotSelect;
+        const slot = locationSlots.find((s) => s.key === key);
+        if (!slot) return;
+        const nextLocId = String(select.value || '');
+        if (nextLocId && nextLocId !== slot.locationId) {
+          slot.locationId = nextLocId;
+          slot.attractionIds.clear();
+          slot.isEditing = false;
+          showModalAlert('');
+        } else if (!nextLocId) {
+          slot.locationId = '';
+          slot.attractionIds.clear();
+        }
+        renderLocationSlots();
+      });
+
+      slotsContainer.addEventListener('click', (e) => {
+        const addNextBtn = e.target.closest('#btnAddLocationSlot');
+        if (addNextBtn) {
+          locationSlots.push(createSlot('', [], false));
+          renderLocationSlots();
+          return;
+        }
+        const checklistBtn = e.target.closest('[data-slot-checklist]');
+        if (checklistBtn) {
+          openAttrPopup(checklistBtn.dataset.slotChecklist);
+          return;
+        }
+        const editBtn = e.target.closest('[data-slot-edit]');
+        if (editBtn) {
+          const slot = locationSlots.find((s) => s.key === editBtn.dataset.slotEdit);
+          if (slot) {
+            slot.isEditing = true;
+            renderLocationSlots();
+          }
+          return;
+        }
+        const cancelEditBtn = e.target.closest('[data-slot-cancel-edit]');
+        if (cancelEditBtn) {
+          const slot = locationSlots.find((s) => s.key === cancelEditBtn.dataset.slotCancelEdit);
+          if (slot) {
+            slot.isEditing = false;
+            renderLocationSlots();
+          }
+          return;
+        }
+        const removeBtn = e.target.closest('[data-slot-remove]');
+        if (removeBtn) {
+          const key = removeBtn.dataset.slotRemove;
+          locationSlots = locationSlots.filter((s) => s.key !== key);
+          if (locationSlots.length === 0) locationSlots.push(createSlot('', [], false));
+          renderLocationSlots();
+        }
+      });
+
+      // Event popup checklist wahana
+      attrPopupList.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-popup-attr]');
+        if (!cb || !activePopupSlotKey) return;
+        const slot = locationSlots.find((s) => s.key === activePopupSlotKey);
+        if (!slot) return;
+        const aid = String(cb.dataset.popupAttr);
+        if (cb.checked) slot.attractionIds.add(aid);
+        else slot.attractionIds.delete(aid);
+        const label = cb.closest('label');
+        if (label) {
+          label.className = `flex items-center justify-between gap-3 border rounded-xl px-3.5 py-2.5 cursor-pointer transition ${cb.checked ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-400'}`;
+        }
+        updatePopupCount(slot);
+        updateTotalSelectedBadge();
+      });
+
+      document.getElementById('btnSelectAllAttrs').addEventListener('click', () => {
+        if (!activePopupSlotKey) return;
+        const slot = locationSlots.find((s) => s.key === activePopupSlotKey);
+        if (!slot) return;
+        for (const a of getAttractionsByLocation(slot.locationId)) {
+          slot.attractionIds.add(String(a.id));
+        }
+        openAttrPopup(activePopupSlotKey);
+        updateTotalSelectedBadge();
+      });
+
+      document.getElementById('btnClearAllAttrs').addEventListener('click', () => {
+        if (!activePopupSlotKey) return;
+        const slot = locationSlots.find((s) => s.key === activePopupSlotKey);
+        if (!slot) return;
+        slot.attractionIds.clear();
+        openAttrPopup(activePopupSlotKey);
+        updateTotalSelectedBadge();
+      });
+
+      document.getElementById('attrPopupClose').addEventListener('click', closeAttrPopup);
+      document.getElementById('attrPopupBackdrop').addEventListener('click', closeAttrPopup);
+      document.getElementById('btnAttrPopupDone').addEventListener('click', closeAttrPopup);
+
+      document.getElementById('cardsGrid').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = packages.find((p) => String(p.id) === String(editBtn.dataset.edit));
+          if (item) openModal(item);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          if (!confirm('Nonaktifkan paket bundling ini?')) return;
+          try {
+            const res = await fetch(`${API_BASE}/admin/packages/${encodeURIComponent(delBtn.dataset.del)}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders()
+            });
+            if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return showAlert(data.error || 'Gagal menghapus paket.');
+            showAlert('Paket berhasil dinonaktifkan.', 'ok');
+            loadData();
+          } catch { showAlert('Gagal menghubungi server.'); }
+        }
+      });
+
+      document.getElementById('pkgForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showModalAlert('');
+        const id = document.getElementById('pkgId').value;
+        const selectedIds = getAllSelectedAttractionIds();
+        if (!selectedIds.length) {
+          showModalAlert('Pilih minimal 1 lokasi wisata dan checklist minimal 1 wahana.');
+          return;
+        }
+        const priceVal = Number(document.getElementById('pkgPrice').value || 0);
+        const payload = {
+          name: document.getElementById('pkgName').value.trim(),
+          package_price: priceVal,
+          description: document.getElementById('pkgDesc').value.trim() || null,
+          attraction_ids: selectedIds,
+          is_active: document.getElementById('pkgActive').checked
+        };
+        const btnSave = document.getElementById('btnSave');
+        btnSave.disabled = true;
+        try {
+          const url = id ? `${API_BASE}/admin/packages/${encodeURIComponent(id)}` : `${API_BASE}/admin/packages`;
+          const res = await fetch(url, {
+            method: id ? 'PUT' : 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showModalAlert(data.error || 'Gagal menyimpan paket.');
+            return;
+          }
+          closeModal();
+          showAlert(id ? 'Paket diperbarui.' : 'Paket ditambahkan.', 'ok');
+          loadData();
+        } catch {
+          showModalAlert('Gagal menghubungi server.');
+        } finally {
+          btnSave.disabled = false;
+        }
+      });
+
+      document.getElementById('btnAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('btnRefresh').addEventListener('click', loadData);
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('btnCancel').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+      searchInput.addEventListener('input', renderGrid);
+      loadData();
+    }
+  </script>
+</body>
+</html>

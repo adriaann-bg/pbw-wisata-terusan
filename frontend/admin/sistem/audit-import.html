@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Audit Import Logs — Sistem &amp; RBAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Sistem &amp; RBAC</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Audit Import Logs</h1>
+        </div>
+      </div>
+      <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold shrink-0 transition">Muat Ulang</button>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-between gap-3"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Riwayat Bulk Import CSV</h2>
+          <span id="countBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">0 log</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Waktu (WIB)</th>
+                <th class="px-4 py-3 font-bold">Entitas</th>
+                <th class="px-4 py-3 font-bold">Nama File</th>
+                <th class="px-4 py-3 font-bold">Oleh</th>
+                <th class="px-4 py-3 font-bold text-right">Total</th>
+                <th class="px-4 py-3 font-bold text-right">Berhasil</th>
+                <th class="px-4 py-3 font-bold text-right">Dilewati</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat log import...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'sistem', active: 'audit-import', user });
+      const alertBox = document.getElementById('alertBox');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      let logs = [];
+      let currentPage = 1;
+      let alertTimer = null;
+
+      function showAlert(msg, autoHideMs = 4000) {
+        if (alertTimer) {
+          clearTimeout(alertTimer);
+          alertTimer = null;
+        }
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.innerHTML = '';
+          return;
+        }
+        alertBox.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" id="alertCloseBtn" class="font-bold opacity-60 hover:opacity-100 leading-none">✕</button>`;
+        alertBox.classList.remove('hidden');
+        document.getElementById('alertCloseBtn')?.addEventListener('click', () => showAlert(''));
+        if (autoHideMs > 0) {
+          alertTimer = setTimeout(() => {
+            alertBox.classList.add('hidden');
+            alertTimer = null;
+          }, autoHideMs);
+        }
+      }
+
+      function fmtDateTime(val) {
+        if (!val) return '-';
+        const dt = new Date(val);
+        if (Number.isNaN(dt.getTime())) return String(val).slice(0, 16);
+        return dt.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' });
+      }
+
+      function renderTable() {
+        document.getElementById('countBadge').textContent = `${logs.length} log`;
+        const tbody = document.getElementById('tableBody');
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat bulk import.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? logs.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(logs.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = logs.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${logs.length} log (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((l) => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(fmtDateTime(l.imported_at || l.created_at))}</td>
+            <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800">${escapeHtml(l.target_entity || l.entity_type || '-')}</span></td>
+            <td class="px-4 py-3 font-mono font-bold text-slate-900">${escapeHtml(l.file_name || '-')}</td>
+            <td class="px-4 py-3 text-slate-700">${escapeHtml(l.admin_name || l.imported_by_name || l.user_name || l.admin_email || '-')}</td>
+            <td class="px-4 py-3 text-right font-semibold">${Number(l.total_rows || 0)}</td>
+            <td class="px-4 py-3 text-right font-bold text-emerald-700">${Number(l.inserted_rows ?? l.inserted_count ?? 0)}</td>
+            <td class="px-4 py-3 text-right font-bold text-amber-700">${Number(l.skipped_rows ?? l.skipped_count ?? 0)}</td>
+          </tr>
+        `).join('');
+      }
+
+      async function loadLogs() {
+        showAlert('');
+        try {
+          const res = await fetch(`${API_BASE}/admin/import-logs`, { headers: getAuthHeaders() });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat audit log import.');
+          logs = Array.isArray(data.import_logs) ? data.import_logs : (Array.isArray(data.logs) ? data.logs : (Array.isArray(data) ? data : []));
+          currentPage = 1;
+          renderTable();
+        } catch (err) {
+          showAlert(err.message || 'Gagal menghubungi server.');
+        }
+      }
+
+      document.getElementById('btnRefresh').addEventListener('click', loadLogs);
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+      loadLogs();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Approval Re-schedule — Layanan &amp; Re-schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Layanan &amp; Re-schedule</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Approval Re-schedule</h1>
+        </div>
+      </div>
+      <a href="/admin/layanan/override" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">
+        Override Hari H →
+      </a>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <form id="searchForm" class="flex flex-wrap items-end gap-3">
+          <div class="flex-1 min-w-[220px]">
+            <label for="searchInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari Tiket / Order / Nama / Email</label>
+            <input id="searchInput" type="text" placeholder="Contoh: TKT-2026... atau nama pemesan" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+            Cari Antrean
+          </button>
+          <button id="btnReset" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">
+            Reset
+          </button>
+        </form>
+      </section>
+
+      <section id="listContainer" class="space-y-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">
+          Memuat pengajuan PENDING_WA_CONFIRM...
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatDateOnly, getTodayWib } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'CS_TICKETING'];
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'layanan',
+        active: 'approval',
+        user
+      });
+
+      const alertBox = document.getElementById('alertBox');
+      const listContainer = document.getElementById('listContainer');
+      const searchInput = document.getElementById('searchInput');
+      const todayWib = getTodayWib();
+
+      function showAlert(msg, type = 'error') {
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.className = type === 'ok'
+          ? 'rounded-xl px-4 py-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700';
+        alertBox.textContent = msg;
+      }
+
+      function fmtDateTime(val) {
+        if (!val) return '-';
+        return new Date(val).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+      }
+
+      async function loadPending() {
+        const qs = new URLSearchParams({ status: 'PENDING_WA_CONFIRM' });
+        const q = searchInput.value.trim();
+        if (q) qs.set('search', q);
+
+        listContainer.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">Memuat data...</div>';
+        try {
+          const resp = await fetch(`${API_BASE}/admin/reschedules?${qs.toString()}`, { headers: getAuthHeaders() });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || 'Gagal memuat daftar pengajuan.');
+            listContainer.innerHTML = '';
+            return;
+          }
+          const rows = Array.isArray(data.reschedules) ? data.reschedules : [];
+          if (!rows.length) {
+            listContainer.innerHTML = `
+              <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-1">
+                <p class="text-sm font-bold text-slate-700">Tidak ada antrean approval</p>
+                <p class="text-xs text-slate-400">Semua pengajuan re-schedule mandiri telah diproses.</p>
+              </div>
+            `;
+            return;
+          }
+
+          listContainer.innerHTML = rows.map((r) => {
+            const newDate = formatDateOnly(r.new_visit_date);
+            const isPast = newDate < todayWib;
+            return `
+              <article data-card-id="${escapeHtml(r.id)}" class="bg-white border ${isPast ? 'border-rose-300' : 'border-slate-200'} rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-sm font-extrabold text-slate-900">${escapeHtml(r.ticket_code)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHtml(r.status)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Tiket: ${escapeHtml(r.ticket_status)}</span>
+                      ${isPast ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Tanggal Baru Sudah Lewat</span>' : ''}
+                    </div>
+                    <p class="text-xs font-bold text-slate-800">
+                      ${escapeHtml(r.customer_name)}
+                      <span class="font-normal text-slate-500">• ${escapeHtml(r.customer_email || '-')} • Order: ${escapeHtml(r.order_code)}</span>
+                    </p>
+                    <p class="text-xs text-slate-700">
+                      Perubahan: <strong>${escapeHtml(formatDateOnly(r.old_visit_date))}</strong>
+                      → <strong class="${isPast ? 'text-rose-700' : 'text-teal-700'}">${escapeHtml(newDate)}</strong>
+                      <span class="text-slate-400">• Diajukan ${escapeHtml(fmtDateTime(r.requested_at))} WIB</span>
+                    </p>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600">
+                      <span class="font-bold text-slate-700">Alasan pengunjung:</span> ${escapeHtml(r.reason || '-')}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-history-ticket="${escapeHtml(r.ticket_code)}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold">
+                      Cek Riwayat
+                    </button>
+                    <a href="/admin/transaksi/tiket?q=${encodeURIComponent(r.ticket_code)}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold">
+                      Detail Tiket
+                    </a>
+                  </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                  <input
+                    type="text"
+                    maxlength="300"
+                    data-note-for="${escapeHtml(r.id)}"
+                    placeholder="Catatan keputusan opsional (maks. 300 karakter)..."
+                    class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
+                  />
+                  <div class="flex gap-2 shrink-0">
+                    <button
+                      type="button"
+                      data-action="REJECT"
+                      data-id="${escapeHtml(r.id)}"
+                      data-ticket="${escapeHtml(r.ticket_code)}"
+                      class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
+                    >
+                      Tolak
+                    </button>
+                    <button
+                      type="button"
+                      data-action="APPROVE"
+                      data-id="${escapeHtml(r.id)}"
+                      data-ticket="${escapeHtml(r.ticket_code)}"
+                      ${isPast ? 'disabled title="Tanggal baru sudah lewat, tolak pengajuan atau gunakan Manual Override"' : ''}
+                      class="px-4 py-2 rounded-xl ${isPast ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition"
+                    >
+                      Setujui
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          listContainer.querySelectorAll('[data-history-ticket]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              openCustomerHistoryDrawer({
+                query: { ticket_code: btn.dataset.historyTicket },
+                from: 'layanan',
+                initialTab: 'reschedules',
+                user
+              });
+            });
+          });
+
+          listContainer.querySelectorAll('[data-action]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const id = btn.dataset.id;
+              const action = btn.dataset.action;
+              const ticketCode = btn.dataset.ticket;
+              const noteEl = listContainer.querySelector(`[data-note-for="${CSS.escape(id)}"]`);
+              const note = noteEl ? noteEl.value.trim() : '';
+
+              const label = action === 'APPROVE' ? 'MENYETUJUI' : 'MENOLAK';
+              if (!confirm(`Yakin ingin ${label} pengajuan re-schedule tiket ${ticketCode}?`)) return;
+
+              btn.disabled = true;
+              try {
+                const resp = await fetch(`${API_BASE}/admin/reschedules/${encodeURIComponent(id)}/decision`, {
+                  method: 'PATCH',
+                  headers: getAuthHeaders(),
+                  body: JSON.stringify({ action, note: note || undefined })
+                });
+                if (resp.status === 401) {
+                  clearAuthSession();
+                  window.location.replace('/admin-login');
+                  return;
+                }
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                  showAlert(data.error || 'Gagal memproses keputusan.', 'error');
+                  return;
+                }
+                showAlert(data.message || 'Keputusan berhasil disimpan.', 'ok');
+                await loadPending();
+              } catch {
+                showAlert('Gagal terhubung ke server.', 'error');
+              } finally {
+                btn.disabled = false;
+              }
+            });
+          });
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+          listContainer.innerHTML = '';
+        }
+      }
+
+      document.getElementById('searchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        showAlert('');
+        loadPending();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        searchInput.value = '';
+        showAlert('');
+        loadPending();
+      });
+
+      loadPending();
+    }
+  </script>
+</body>
+</html>

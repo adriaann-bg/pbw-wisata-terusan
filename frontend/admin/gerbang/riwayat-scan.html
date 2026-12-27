@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Riwayat Scan Gerbang — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Gerbang &amp; Validasi</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Riwayat Scan Gerbang</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnExport" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Ekspor CSV
+        </button>
+        <a href="/admin/gerbang/monitoring-live" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Monitoring Live
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-4 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <form id="filterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="qInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari Kode Tiket / Gelang</label>
+            <input id="qInput" type="text" placeholder="TKT-... atau -U01" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="resultFilter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Hasil Scan</label>
+            <select id="resultFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Semua Status</option>
+              <option value="SUCCESS">SUCCESS</option>
+              <option value="REJECTED_USED">REJECTED_USED</option>
+              <option value="REJECTED_WRONG_DATE">REJECTED_WRONG_DATE</option>
+              <option value="REJECTED_INVALID">REJECTED_INVALID</option>
+            </select>
+          </div>
+          <div>
+            <label for="dateFilter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tanggal Scan</label>
+            <input id="dateFilter" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <button type="submit" class="py-2 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+            Terapkan Filter
+          </button>
+        </form>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Waktu Scan</th>
+                <th class="px-4 py-3 font-bold">Tiket / Gelang</th>
+                <th class="px-4 py-3 font-bold">Lokasi &amp; Wahana</th>
+                <th class="px-4 py-3 font-bold">Petugas</th>
+                <th class="px-4 py-3 font-bold">Hasil</th>
+                <th class="px-4 py-3 font-bold">Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat riwayat scan...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'SCANNER'];
+
+    const fmtTime = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'short', timeStyle: 'medium' }) + ' WIB';
+    };
+
+    const csvSafe = (val) => {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'gerbang',
+        active: 'riwayat-scan',
+        user
+      });
+
+      const alertBox = document.getElementById('alertBox');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      let lastRows = [];
+      let currentPage = 1;
+
+      function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        if (!lastRows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data scan yang cocok.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? lastRows.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(lastRows.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+        const start = (currentPage - 1) * pageSize;
+        const slice = lastRows.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${lastRows.length} data (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tbody.innerHTML = slice.map((l) => {
+          const ok = l.scan_result === 'SUCCESS';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(fmtTime(l.scanned_at))}</td>
+              <td class="px-4 py-3 font-mono whitespace-nowrap">
+                <div class="font-bold text-slate-900">${escapeHtml(l.ticket_code || '-')}</div>
+                ${l.unit_code ? `<div class="text-[11px] text-slate-400">${escapeHtml(l.unit_code)}</div>` : ''}
+              </td>
+              <td class="px-4 py-3">
+                <div class="font-bold text-slate-900">${escapeHtml(l.attraction_name || '-')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(l.location_name || '')}</div>
+              </td>
+              <td class="px-4 py-3 text-slate-600">${escapeHtml(l.scanner_name || '-')}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                  ${escapeHtml(l.scan_result || '-')}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-slate-500">${escapeHtml(l.notes || '-')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadLogs() {
+        alertBox.classList.add('hidden');
+        const params = new URLSearchParams();
+        const search = document.getElementById('qInput').value.trim();
+        const result = document.getElementById('resultFilter').value;
+        const date = document.getElementById('dateFilter').value;
+        if (search) params.set('search', search);
+        if (result) params.set('scan_result', result);
+        if (date) params.set('date', date);
+
+        try {
+          const res = await fetch(`${API_BASE}/admin/scan-logs?${params.toString()}`, {
+            headers: getAuthHeaders()
+          });
+          if (res.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            alertBox.textContent = data.error || `Gagal memuat riwayat scan (HTTP ${res.status}).`;
+            alertBox.classList.remove('hidden');
+            return;
+          }
+
+          lastRows = data.scan_logs || data.logs || data.items || data.data || (Array.isArray(data) ? data : []);
+          currentPage = 1;
+          renderTable();
+        } catch {
+          alertBox.textContent = 'Tidak dapat terhubung ke server.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadLogs();
+      });
+      pageSizeEl.addEventListener('change', () => { currentPage = 1; renderTable(); });
+      btnPrev.addEventListener('click', () => { currentPage -= 1; renderTable(); });
+      btnNext.addEventListener('click', () => { currentPage += 1; renderTable(); });
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        if (!lastRows.length) {
+          alert('Tidak ada data scan untuk diekspor.');
+          return;
+        }
+        const header = ['Waktu Scan', 'Kode Tiket', 'Kode Gelang', 'Lokasi', 'Wahana', 'Petugas', 'Hasil', 'Catatan'];
+        const lines = [
+          header.map(csvSafe).join(','),
+          ...lastRows.map((l) => [
+            fmtTime(l.scanned_at), l.ticket_code || '', l.unit_code || '',
+            l.location_name || '', l.attraction_name || '', l.scanner_name || '',
+            l.scan_result || '', l.notes || ''
+          ].map(csvSafe).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `riwayat-scan-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      loadLogs();
+    }
+  </script>
+</body>
+</html>

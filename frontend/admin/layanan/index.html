@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Antrean Layanan — Layanan &amp; Re-schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Layanan &amp; Re-schedule</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Antrean Layanan</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRefresh" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold transition">
+          Muat Ulang
+        </button>
+        <a id="btnQuickOverride" href="/admin/layanan/override" class="hidden px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Override Hari H
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Menunggu Approval</p>
+          <p id="statPending" class="text-2xl md:text-3xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Status PENDING_WA_CONFIRM</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Disetujui</p>
+          <p id="statApproved" class="text-2xl md:text-3xl font-black text-emerald-700 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Mandiri &amp; Override</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-700">Ditolak</p>
+          <p id="statRejected" class="text-2xl md:text-3xl font-black text-rose-700 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Perlu tindak lanjut / ditutup</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Manual Override</p>
+          <p id="statOverride" class="text-2xl md:text-3xl font-black text-teal-800 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Perubahan oleh staf</p>
+        </article>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a id="cardApproval" href="/admin/layanan/approval" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Approval</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Approval Re-schedule →</h2>
+          <p class="text-xs text-slate-500">Setujui atau tolak pengajuan mandiri yang menunggu konfirmasi WA.</p>
+        </a>
+        <a id="cardOverride" href="/admin/layanan/override" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">Hari H</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Manual Override Hari H →</h2>
+          <p class="text-xs text-slate-500">Ubah tanggal kunjungan secara langsung dengan alasan audit wajib.</p>
+        </a>
+        <a href="/admin/layanan/riwayat" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800">Audit</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Riwayat Perubahan Jadwal →</h2>
+          <p class="text-xs text-slate-500">Filter seluruh histori re-schedule mandiri maupun manual override.</p>
+        </a>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Pengajuan Menunggu Keputusan</h2>
+          <a id="linkAllApproval" href="/admin/layanan/approval" class="text-xs font-bold text-teal-700 hover:underline">Lihat Semua →</a>
+        </div>
+        <div id="pendingList" class="p-4 space-y-2.5 text-xs">
+          <p class="text-slate-400">Memuat antrean...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatDateOnly } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'CS_TICKETING', 'LOKET_UTAMA', 'MANAJEMEN'];
+    const APPROVE_ROLES = ['SUPER_ADMIN', 'CS_TICKETING'];
+    const OVERRIDE_ROLES = ['SUPER_ADMIN', 'CS_TICKETING', 'LOKET_UTAMA'];
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'layanan',
+        active: 'index',
+        user
+      });
+
+      const canApprove = APPROVE_ROLES.includes(user.role);
+      const canOverride = OVERRIDE_ROLES.includes(user.role);
+
+      if (!canApprove) {
+        document.getElementById('cardApproval').classList.add('opacity-60');
+        document.getElementById('linkAllApproval').classList.add('hidden');
+      }
+      if (canOverride) {
+        document.getElementById('btnQuickOverride').classList.remove('hidden');
+      } else {
+        document.getElementById('cardOverride').classList.add('hidden');
+      }
+
+      const alertBox = document.getElementById('alertBox');
+      function showAlert(msg) {
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      }
+
+      function fmtDateTime(val) {
+        if (!val) return '-';
+        return new Date(val).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+      }
+
+      async function loadQueue() {
+        showAlert('');
+        try {
+          const resp = await fetch(`${API_BASE}/admin/reschedules`, { headers: getAuthHeaders() });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || 'Gagal memuat antrean layanan.');
+            return;
+          }
+          const rows = Array.isArray(data.reschedules) ? data.reschedules : [];
+          const pending = rows.filter((r) => r.status === 'PENDING_WA_CONFIRM');
+          const approved = rows.filter((r) => r.status === 'APPROVED');
+          const rejected = rows.filter((r) => r.status === 'REJECTED');
+          const overrides = rows.filter((r) => String(r.reason || '').toUpperCase().startsWith('[OVERRIDE'));
+
+          document.getElementById('statPending').textContent = pending.length;
+          document.getElementById('statApproved').textContent = approved.length;
+          document.getElementById('statRejected').textContent = rejected.length;
+          document.getElementById('statOverride').textContent = overrides.length;
+
+          const box = document.getElementById('pendingList');
+          if (!pending.length) {
+            box.innerHTML = '<p class="text-slate-400">Tidak ada pengajuan re-schedule yang menunggu konfirmasi saat ini.</p>';
+            return;
+          }
+
+          box.innerHTML = pending.slice(0, 10).map((r) => `
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-bold text-slate-900">${escapeHtml(r.ticket_code)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHtml(r.status)}</span>
+                  <span class="text-[11px] text-slate-500">Order: ${escapeHtml(r.order_code)}</span>
+                </div>
+                <p class="font-semibold text-slate-800">${escapeHtml(r.customer_name)} <span class="font-normal text-slate-500">(${escapeHtml(r.customer_email || '-')})</span></p>
+                <p class="text-[11px] text-slate-600">
+                  Jadwal: <strong>${escapeHtml(formatDateOnly(r.old_visit_date))}</strong> → <strong class="text-teal-700">${escapeHtml(formatDateOnly(r.new_visit_date))}</strong>
+                  • Diajukan: ${escapeHtml(fmtDateTime(r.requested_at))} WIB
+                </p>
+                <p class="text-[11px] text-slate-500 italic">"${escapeHtml(r.reason || '-')}"</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-history-ticket="${escapeHtml(r.ticket_code)}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-[11px]">
+                  Riwayat
+                </button>
+                ${
+                  canApprove
+                    ? `<a href="/admin/layanan/approval" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px]">Proses →</a>`
+                    : ''
+                }
+              </div>
+            </div>
+          `).join('');
+
+          box.querySelectorAll('[data-history-ticket]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              openCustomerHistoryDrawer({
+                query: { ticket_code: btn.dataset.historyTicket },
+                from: 'layanan',
+                initialTab: 'reschedules',
+                user
+              });
+            });
+          });
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+        }
+      }
+
+      document.getElementById('btnRefresh').addEventListener('click', loadQueue);
+      loadQueue();
+    }
+  </script>
+</body>
+</html>

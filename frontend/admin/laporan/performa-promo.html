@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Performa Paket & Promo — Laporan & Analitik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Laporan & Analitik</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Performa Paket Bundling & Promo</h1>
+        </div>
+      </div>
+      <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 transition">
+        Ekspor CSV
+      </button>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-3">
+        <form id="filterForm" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal</label>
+            <input id="dateFrom" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label for="dateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="dateTo" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Terapkan
+          </button>
+        </form>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-range="7" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">7 Hari</button>
+          <button type="button" data-range="30" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">30 Hari</button>
+          <button type="button" data-range="month" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Bulan Ini</button>
+          <button type="button" data-range="all" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Semua</button>
+        </div>
+      </section>
+
+      <!-- Perbandingan Bundling vs Custom -->
+      <section id="orderTypeCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <p class="text-xs text-slate-400">Memuat perbandingan tipe tiket...</p>
+      </section>
+
+      <!-- Performa Paket Bundling -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200">
+          <h2 class="text-sm font-extrabold text-slate-900">Performa Paket Bundling</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">#</th>
+                <th class="px-4 py-3 font-bold">Nama Paket</th>
+                <th class="px-4 py-3 font-bold text-right">Order Lunas</th>
+                <th class="px-4 py-3 font-bold text-right">Total Pax</th>
+                <th class="px-4 py-3 font-bold text-right">Net Revenue</th>
+                <th class="px-4 py-3 font-bold w-44">Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="packagesTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Performa Promo / Voucher -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Efektivitas Kode Promo & Voucher</h2>
+            <p class="text-[11px] text-slate-500">Beban diskon dibandingkan net revenue yang dihasilkan pada periode terpilih.</p>
+          </div>
+          <span id="totalDiscBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Total Diskon: Rp 0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Kode</th>
+                <th class="px-4 py-3 font-bold">Promo</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold">Nilai Diskon</th>
+                <th class="px-4 py-3 font-bold text-right">Kuota Global</th>
+                <th class="px-4 py-3 font-bold text-right">Dipakai (Periode)</th>
+                <th class="px-4 py-3 font-bold text-right">Total Potongan</th>
+                <th class="px-4 py-3 font-bold text-right">Omzet Bersih</th>
+              </tr>
+            </thead>
+            <tbody id="promosTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING'];
+
+    function neutralizeCsvCell(value) {
+      const s = String(value ?? '');
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    }
+
+    function formatPromoValue(type, val) {
+      const t = String(type || '').toUpperCase();
+      if (t.includes('PERCENT')) {
+        return `${Number(val || 0)}%`;
+      }
+      return formatRupiah(val);
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'laporan',
+        active: 'performa-promo',
+        user
+      });
+
+      const today = getTodayWib();
+      const dateFromEl = document.getElementById('dateFrom');
+      const dateToEl = document.getElementById('dateTo');
+      dateFromEl.value = addDays(today, -29);
+      dateToEl.value = today;
+
+      let state = { orderTypes: [], packages: [], promos: [] };
+
+      function showAlert(msg) {
+        const el = document.getElementById('alertBox');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      async function loadData() {
+        showAlert('');
+        const df = dateFromEl.value;
+        const dt = dateToEl.value;
+        if (df && dt && df > dt) {
+          showAlert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+          return;
+        }
+        const qs = new URLSearchParams();
+        if (df) qs.set('date_from', df);
+        if (dt) qs.set('date_to', dt);
+
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/reports/promos-packages${qs.toString() ? `?${qs.toString()}` : ''}`,
+            { headers: getAuthHeaders() }
+          );
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || `Gagal memuat performa paket & promo (HTTP ${resp.status}).`);
+            return;
+          }
+
+          state.orderTypes = Array.isArray(data.order_types) ? data.order_types : [];
+          state.packages = Array.isArray(data.packages) ? data.packages : [];
+          state.promos = Array.isArray(data.promos) ? data.promos : [];
+
+          const totalTypeNet = state.orderTypes.reduce((acc, t) => acc + Number(t.net_revenue || 0), 0);
+          document.getElementById('orderTypeCards').innerHTML = state.orderTypes.length
+            ? state.orderTypes.map((t) => {
+                const net = Number(t.net_revenue || 0);
+                const pct = totalTypeNet > 0 ? ((net / totalTypeNet) * 100).toFixed(1) : '0.0';
+                return `
+                  <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">${escapeHtml(t.order_type)}</span>
+                      <span class="text-xs font-black text-teal-700">${pct}%</span>
+                    </div>
+                    <p class="text-xl font-black text-slate-900">${formatRupiah(net)}</p>
+                    <p class="text-[11px] text-slate-500">
+                      ${Number(t.orders_count || 0).toLocaleString('id-ID')} order • ${Number(t.total_visitors || 0).toLocaleString('id-ID')} pax • Diskon ${formatRupiah(t.total_discount)}
+                    </p>
+                    <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full bg-teal-600" style="width:${Math.min(100, Number(pct))}%"></div>
+                    </div>
+                  </article>
+                `;
+              }).join('')
+            : '<p class="text-xs text-slate-400">Belum ada penjualan pada periode ini.</p>';
+
+          const totalPkgNet = state.packages.reduce((acc, p) => acc + Number(p.net_revenue || 0), 0);
+          document.getElementById('packagesTbody').innerHTML = state.packages.length
+            ? state.packages.map((p, i) => {
+                const net = Number(p.net_revenue || 0);
+                const pct = totalPkgNet > 0 ? Math.round((net / totalPkgNet) * 100) : 0;
+                return `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 text-slate-400 font-bold">${i + 1}</td>
+                    <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(p.package_name)}</td>
+                    <td class="px-4 py-3 text-right">${Number(p.orders_count || 0).toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right">${Number(p.total_visitors || 0).toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(net)}</td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div class="h-full rounded-full bg-cyan-600" style="width:${pct}%"></div>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-600 w-8 text-right">${pct}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')
+            : '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada paket bundling terjual.</td></tr>';
+
+          const totalPromoDisc = state.promos.reduce((acc, p) => acc + Number(p.total_discount_given || 0), 0);
+          document.getElementById('totalDiscBadge').textContent = `Total Diskon: ${formatRupiah(totalPromoDisc)}`;
+
+          document.getElementById('promosTbody').innerHTML = state.promos.length
+            ? state.promos.map((p) => {
+                const limitLabel = p.usage_limit === null || p.usage_limit === undefined
+                  ? `${Number(p.usage_count || 0)} / ∞`
+                  : `${Number(p.usage_count || 0)} / ${Number(p.usage_limit)}`;
+                return `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(p.code)}</td>
+                    <td class="px-4 py-3 text-slate-700">${escapeHtml(p.title || '-')}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                        ${p.is_active ? 'AKTIF' : 'NONAKTIF'}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 font-semibold whitespace-nowrap">${escapeHtml(formatPromoValue(p.discount_type, p.discount_value))}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">${escapeHtml(limitLabel)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-teal-800">${Number(p.orders_used_in_range || 0).toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-emerald-700 whitespace-nowrap">${formatRupiah(p.total_discount_given)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(p.net_revenue_after_discount)}</td>
+                  </tr>
+                `;
+              }).join('')
+            : '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada data promo.</td></tr>';
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadData();
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          const now = getTodayWib();
+          if (r === 'all') {
+            dateFromEl.value = '';
+            dateToEl.value = '';
+          } else if (r === 'month') {
+            dateFromEl.value = `${now.slice(0, 7)}-01`;
+            dateToEl.value = now;
+          } else {
+            dateFromEl.value = addDays(now, -(Number(r) - 1));
+            dateToEl.value = now;
+          }
+          loadData();
+        });
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (!state.packages.length && !state.promos.length) {
+          showAlert('Tidak ada data untuk diekspor.');
+          return;
+        }
+        const lines = [
+          'kategori,kode_atau_nama,status_atau_tipe,order_count,pax,total_diskon,net_revenue',
+          ...state.orderTypes.map((t) => [
+            'TIPE_ORDER', t.order_type, '', Number(t.orders_count || 0),
+            Number(t.total_visitors || 0), Number(t.total_discount || 0), Number(t.net_revenue || 0)
+          ].map(neutralizeCsvCell).join(',')),
+          ...state.packages.map((p) => [
+            'PAKET', p.package_name, '', Number(p.orders_count || 0),
+            Number(p.total_visitors || 0), '', Number(p.net_revenue || 0)
+          ].map(neutralizeCsvCell).join(',')),
+          ...state.promos.map((p) => [
+            'PROMO', p.code, p.is_active ? 'AKTIF' : 'NONAKTIF', Number(p.orders_used_in_range || 0),
+            '', Number(p.total_discount_given || 0), Number(p.net_revenue_after_discount || 0)
+          ].map(neutralizeCsvCell).join(','))
+        ];
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `performa-paket-promo-${dateFromEl.value || 'semua'}-${dateToEl.value || getTodayWib()}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

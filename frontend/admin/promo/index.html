@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Promo — Promo &amp; Marketing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Promo &amp; Marketing</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Promo</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="btnBulkImport" href="/admin/promo/import" class="hidden px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Bulk Import</a>
+        <a href="/admin/promo/voucher" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">Kelola Voucher</a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Total Voucher</p>
+          <p id="kpiTotal" class="text-2xl md:text-3xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Seluruh kode promo</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Promo Aktif</p>
+          <p id="kpiActive" class="text-2xl md:text-3xl font-black text-teal-800 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Siap dipakai pelanggan</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Pemakaian</p>
+          <p id="kpiUsed" class="text-2xl md:text-3xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Akumulasi usage_count</p>
+        </article>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Daftar Promo Terbaru</h2>
+          <a href="/admin/promo/voucher" class="text-xs font-bold text-teal-700 hover:underline">Lihat Semua →</a>
+        </div>
+        <div id="recentList" class="p-4 space-y-2.5 text-xs">
+          <p class="text-slate-400">Memuat promo...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatRupiah } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN', 'MARKETING']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'promo', active: 'index', user });
+      if (['SUPER_ADMIN', 'MARKETING'].includes(user.role)) {
+        document.getElementById('btnBulkImport').classList.remove('hidden');
+      }
+
+      const alertBox = document.getElementById('alertBox');
+      function fmtVal(t, v) {
+        return String(t || '').toUpperCase().includes('PERCENT') ? `${Number(v || 0)}%` : formatRupiah(v);
+      }
+
+      async function loadData() {
+        try {
+          const res = await fetch(`${API_BASE}/admin/promos`, { headers: getAuthHeaders() });
+          if (res.status === 401) { clearAuthSession(); window.location.replace('/admin-login'); return; }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat promo.');
+          const promos = Array.isArray(data.promos) ? data.promos : (Array.isArray(data) ? data : []);
+
+          document.getElementById('kpiTotal').textContent = promos.length;
+          document.getElementById('kpiActive').textContent = promos.filter((p) => p.is_active !== false).length;
+          document.getElementById('kpiUsed').textContent = promos.reduce((acc, p) => acc + Number(p.usage_count || 0), 0).toLocaleString('id-ID');
+
+          document.getElementById('recentList').innerHTML = promos.length
+            ? promos.slice(0, 8).map((p) => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-slate-900">${escapeHtml(p.code)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.is_active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${p.is_active !== false ? 'AKTIF' : 'NONAKTIF'}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(p.title || '-')}</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-black text-teal-800">${escapeHtml(fmtVal(p.discount_type, p.discount_value))}</p>
+                    <p class="text-[10px] text-slate-400">Dipakai: ${Number(p.usage_count || 0)}${p.usage_limit ? ` / ${p.usage_limit}` : ' / ∞'}</p>
+                  </div>
+                </div>
+              `).join('')
+            : '<p class="text-slate-400">Belum ada voucher promo.</p>';
+        } catch (err) {
+          alertBox.textContent = err.message || 'Gagal memuat ringkasan promo.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

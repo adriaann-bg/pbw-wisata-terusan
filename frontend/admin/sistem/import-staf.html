@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Bulk Import Staf — Sistem &amp; RBAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" data-sidebar-toggle class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold" aria-label="Buka menu">☰</button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Sistem &amp; RBAC</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Bulk Import Akun Staf (CSV)</h1>
+        </div>
+      </div>
+      <a href="/admin/sistem/akun-staf" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold shrink-0 transition">Daftar Akun Staf →</a>
+    </header>
+
+    <main class="p-4 md:p-6 max-w-5xl w-full mx-auto">
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div id="importMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { mountBulkImportPanel } from '/assets/js/modules/bulk-import-modal.js';
+
+    const user = requireStaffSession(['SUPER_ADMIN']);
+    if (user) {
+      renderAdminSidebar({ container: '#adminSidebar', module: 'sistem', active: 'import-staf', user });
+      mountBulkImportPanel('#importMount', {
+        title: 'Bulk Import Akun Staf',
+        subtitle: 'Password sementara akan dibuat otomatis jika kolom password dikosongkan. Nomor WhatsApp wajib diisi.',
+        entityType: 'STAFF',
+        endpoint: `${API_BASE}/admin/import/staff`,
+        fields: [
+          { key: 'full_name', label: 'Nama Lengkap', required: true, aliases: ['nama', 'nama_lengkap', 'name'] },
+          { key: 'email', label: 'Email', required: true, aliases: ['mail', 'email_staf'] },
+          { key: 'phone_number', label: 'No. WhatsApp', required: true, aliases: ['phone', 'whatsapp', 'no_wa', 'no_hp', 'telepon'] },
+          { key: 'nik', label: 'NIK (opsional)', required: false, aliases: ['ktp', 'no_ktp', 'no_nik'] },
+          { key: 'birth_date', label: 'Tanggal Lahir (opsional)', required: false, aliases: ['tanggal_lahir', 'tgl_lahir', 'dob'] },
+          { key: 'address', label: 'Lokasi / Alamat (opsional)', required: false, aliases: ['alamat', 'lokasi', 'domisili'] },
+          { key: 'role', label: 'Role', required: true, defaultValue: 'LOKET_UTAMA', aliases: ['peran', 'jabatan'] },
+          { key: 'assigned_counter', label: 'Pos / Counter', required: false, aliases: ['counter', 'pos', 'loket'] },
+          { key: 'password', label: 'Password (opsional)', required: false, aliases: ['pass', 'kata_sandi'] }
+        ],
+        sampleRows: [
+          {
+            full_name: 'Kasir Pagi 1',
+            email: 'kasir1@wisataterusan.id',
+            phone_number: '081234567890',
+            nik: '3515123456780001',
+            birth_date: '1998-05-14',
+            address: 'Sidoarjo, Jawa Timur',
+            role: 'LOKET_UTAMA',
+            assigned_counter: 'LOKET_UTAMA',
+            password: ''
+          }
+        ]
+      });
+    }
+  </script>
+</body>
+</html>

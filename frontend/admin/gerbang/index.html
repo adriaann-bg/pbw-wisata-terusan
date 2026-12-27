@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Operasional Gerbang — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Gerbang &amp; Validasi</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Operasional Gerbang</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/admin/gerbang/monitoring-live" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Monitoring Live
+        </a>
+        <a href="/admin/gerbang/riwayat-scan" class="hidden sm:inline-flex px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Riwayat Scan
+        </a>
+        <a href="/scanner.html" target="_blank" rel="noopener noreferrer" class="hidden md:inline-flex px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Buka Scanner HP
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-semibold"></div>
+
+      <section class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span id="subMeta">Memuat status live...</span>
+      </section>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Scan Berhasil</p>
+          <p id="kpiSuccess" class="text-2xl md:text-3xl font-black mt-2">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Hari ini</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-700">Scan Ditolak</p>
+          <p id="kpiRejected" class="text-2xl md:text-3xl font-black text-rose-600 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Hari ini</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Percobaan</p>
+          <p id="kpiTotal" class="text-2xl md:text-3xl font-black text-slate-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Akumulasi scan</p>
+        </article>
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Wahana Aktif</p>
+          <p id="kpiAttractions" class="text-2xl md:text-3xl font-black text-teal-800 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Tercatat hari ini</p>
+        </article>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Aktivitas Scan Terbaru</h2>
+            <a href="/admin/gerbang/riwayat-scan" class="text-xs text-teal-700 font-bold hover:underline">Lihat semua &rarr;</a>
+          </div>
+          <div id="recentLogs" class="divide-y divide-slate-100 text-xs">
+            <p class="text-slate-400 py-4">Memuat log scan...</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">Pintasan Modul Gerbang</h2>
+          <div class="grid gap-3">
+            <a href="/admin/gerbang/monitoring-live" class="border border-slate-200 rounded-xl p-4 hover:border-teal-400 hover:bg-teal-50/40 transition">
+              <div class="font-extrabold text-sm text-slate-900">Monitoring Live Gerbang &rarr;</div>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau arus masuk wahana secara real-time dengan pembaruan otomatis.</p>
+            </a>
+            <a href="/admin/gerbang/riwayat-scan" class="border border-slate-200 rounded-xl p-4 hover:border-teal-400 hover:bg-teal-50/40 transition">
+              <div class="font-extrabold text-sm text-slate-900">Riwayat Scan &amp; Audit &rarr;</div>
+              <p class="text-xs text-slate-500 mt-0.5">Filter scan sukses/ditolak, cek petugas scanner, dan ekspor CSV.</p>
+            </a>
+            <a href="/admin/transaksi/tiket" class="border border-slate-200 rounded-xl p-4 hover:border-teal-400 hover:bg-teal-50/40 transition">
+              <div class="font-extrabold text-sm text-slate-900">Cari Tiket &amp; Kuota &rarr;</div>
+              <p class="text-xs text-slate-500 mt-0.5">Periksa status penggunaan wahana jika pengunjung mengalami kendala di gerbang.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'SCANNER'];
+
+    const fmtTime = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', timeStyle: 'short', dateStyle: 'short' }) + ' WIB';
+    };
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'gerbang',
+        active: 'index',
+        user
+      });
+
+      const alertBox = document.getElementById('alertBox');
+
+      async function load() {
+        try {
+          const canViewLive = ['SUPER_ADMIN', 'MANAJEMEN'].includes(user.role);
+          const requests = [
+            canViewLive
+              ? fetch(`${API_BASE}/admin/gerbang/live`, { headers: getAuthHeaders() })
+              : Promise.resolve(null),
+            fetch(`${API_BASE}/admin/scan-logs?limit=8`, { headers: getAuthHeaders() })
+          ];
+          const [liveRes, logRes] = await Promise.all(requests);
+          if ((liveRes && liveRes.status === 401) || logRes.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+
+          const live = liveRes && liveRes.ok ? await liveRes.json() : {};
+          const logsData = logRes.ok ? await logRes.json() : {};
+          const logs = logsData.scan_logs || logsData.logs || logsData.items || logsData.data || live.recent_logs || [];
+
+          const summary = live.kpi || live.summary || live.stats || {};
+          const successCount = summary.success_today ?? summary.success_count ?? logs.filter((x) => x.scan_result === 'SUCCESS').length;
+          const rejectedCount = summary.rejected_today ?? summary.rejected_count ?? logs.filter((x) => x.scan_result && x.scan_result !== 'SUCCESS').length;
+          const totalCount = summary.total_today ?? summary.total_scans ?? (Number(successCount) + Number(rejectedCount));
+          const attrs = live.by_attraction || live.attractions || [];
+
+          document.getElementById('kpiSuccess').textContent = Number(successCount || 0).toLocaleString('id-ID');
+          document.getElementById('kpiRejected').textContent = Number(rejectedCount || 0).toLocaleString('id-ID');
+          document.getElementById('kpiTotal').textContent = Number(totalCount || 0).toLocaleString('id-ID');
+          document.getElementById('kpiAttractions').textContent = Number(attrs.length || 0).toLocaleString('id-ID');
+          document.getElementById('subMeta').textContent = 'Diperbarui pada ' + new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB';
+
+          document.getElementById('recentLogs').innerHTML = logs.slice(0, 8).map((l) => {
+            const ok = l.scan_result === 'SUCCESS';
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escapeHtml(l.attraction_name || '-')}</div>
+                  <div class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(l.ticket_code || l.unit_code || '-')} • ${escapeHtml(fmtTime(l.scanned_at))}</div>
+                </div>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                  ${escapeHtml(l.scan_result || '-')}
+                </span>
+              </div>
+            `;
+          }).join('') || '<p class="text-slate-400 py-4">Belum ada log scan.</p>';
+        } catch (err) {
+          alertBox.textContent = err.message || 'Gagal memuat data gerbang.';
+          alertBox.classList.remove('hidden');
+        }
+      }
+
+      load();
+    }
+  </script>
+</body>
+</html>

@@ -1,21 +1,11 @@
-﻿# Dependencies
 node_modules/
-.pnp
-.pnp.js
-
-# Environment variables (WAJIB DIABAIKAN)
 .env
-.env.local
-.env.*.local
-
-# Build output
+.env.*
+!.env.example
+storage/
 dist/
 build/
-
-# Logs & OS files
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+.vscode/
 .DS_Store
 Thumbs.db
-.vscode/

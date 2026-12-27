@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>E-Tiket Digital — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#F0F9FF] text-slate-900 min-h-screen font-sans">
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-2xl bg-white text-[#46A302] font-black text-sm flex items-center justify-center border-b-2 border-emerald-200 shrink-0">
+          WT
+        </span>
+        <div class="min-w-0">
+          <p class="font-extrabold text-sm leading-tight truncate">E-Tiket Digital</p>
+          <p class="text-[10px] font-bold text-emerald-50 uppercase tracking-wider truncate">Wisata Terusan</p>
+        </div>
+      </a>
+
+      <nav class="hidden sm:flex items-center gap-2 text-xs font-extrabold">
+        <a href="/riwayat" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">← Riwayat</a>
+        <a href="/cek-tiket.html" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Cek Tiket</a>
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-white text-[#46A302] border-b-2 border-emerald-200 transition">Beranda</a>
+      </nav>
+
+      <button id="btnMobileMenu" type="button" aria-label="Buka menu" aria-expanded="false" class="sm:hidden p-2 rounded-xl bg-white/20 hover:bg-white/30 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <nav id="mobileMenu" class="hidden sm:hidden max-w-lg mx-auto px-4 pb-3 pt-1 border-t border-white/20 space-y-1.5 text-xs font-extrabold bg-[#4FB802]">
+      <a href="/riwayat" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Riwayat Tiket</a>
+      <a href="/cek-tiket.html" class="block px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25">Cek Tiket</a>
+      <a href="/" class="block px-3 py-2 rounded-xl bg-white text-[#46A302]">Beranda</a>
+    </nav>
+  </header>
+
+  <main class="max-w-lg mx-auto p-4 pb-10 space-y-4">
+    <div id="errorBox" class="hidden bg-rose-50 border-2 border-rose-200 text-rose-700 rounded-2xl p-4 text-sm font-bold"></div>
+
+    <div id="ticketCard" class="hidden bg-white rounded-3xl shadow-xl border-2 border-slate-200 overflow-hidden">
+      <div class="bg-[#FFFBEB] border-b-2 border-dashed border-amber-300 px-5 py-4 flex justify-between items-start gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Kode E-Tiket</p>
+          <h1 id="ticketCode" class="text-xl font-black text-slate-900 font-mono truncate">-</h1>
+          <p id="customerMeta" class="text-xs font-semibold text-slate-600 mt-0.5 truncate">-</p>
+        </div>
+        <span id="ticketStatusBadge" class="shrink-0 text-[11px] px-3 py-1 rounded-full font-extrabold bg-[#58CC02] text-white border-b-2 border-[#46A302]">-</span>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div class="text-center space-y-2.5 pb-5 border-b-2 border-dashed border-slate-200">
+          <span class="inline-block text-[11px] font-extrabold px-3 py-1 rounded-full bg-sky-50 text-[#1279AB] border border-sky-200">
+            QR MASTER — Khusus Loket Cetak Tiket &amp; Gelang
+          </span>
+          <img id="qrImage" class="mx-auto w-44 h-44 sm:w-48 sm:h-48 border-4 border-[#1CB0F6] rounded-2xl p-2 bg-white shadow-sm" alt="QR Master E-Tiket" />
+          <p class="text-[11px] text-slate-500 leading-relaxed max-w-sm mx-auto">
+            Tunjukkan QR Master di loket untuk cetak tiket &amp; gelang fisik. Untuk masuk wahana, geser ke bawah dan gunakan <strong>QR/Barcode Peserta</strong>.
+          </p>
+          <p class="text-xs text-slate-600 pt-0.5">
+            Berlaku untuk kunjungan: <strong id="visitDateText" class="text-slate-900">-</strong>
+          </p>
+          <div class="pt-1">
+            <a id="btnPdf" target="_blank" rel="noopener noreferrer" class="inline-block px-4 py-2.5 border-b-4 border-[#1279AB] bg-[#1CB0F6] hover:bg-[#1899D6] text-white rounded-2xl text-xs font-extrabold transition">
+              Unduh Bukti Pembayaran &amp; E-Tiket (PDF)
+            </a>
+          </div>
+          <p class="text-[10px] text-slate-400">Format portrait 3,5 × 8,5 in — berisi QR Master, total pax &amp; panduan loket.</p>
+        </div>
+
+        <div id="unitsSection" class="hidden space-y-3">
+          <div class="flex justify-between items-center gap-2">
+            <div>
+              <h2 class="font-extrabold text-sm text-slate-900">Tiket Peserta (Scan di Wahana)</h2>
+              <p class="text-[11px] text-slate-500">Status tiap peserta terpisah — geser kiri/kanan</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnPrevUnit" type="button" class="w-8 h-8 rounded-full border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-[#1CB0F6] text-sm font-black text-slate-700 transition" aria-label="Peserta sebelumnya">‹</button>
+              <span id="unitCounter" class="text-xs font-extrabold text-slate-700 min-w-[40px] text-center">1/1</span>
+              <button id="btnNextUnit" type="button" class="w-8 h-8 rounded-full border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-[#1CB0F6] text-sm font-black text-slate-700 transition" aria-label="Peserta berikutnya">›</button>
+            </div>
+          </div>
+
+          <div id="unitsCarousel" class="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1"></div>
+          <p id="unitFeedback" class="hidden text-xs font-bold rounded-2xl p-3 border-2"></p>
+        </div>
+
+        <div>
+          <h2 class="font-extrabold text-sm text-slate-900 mb-2.5">Rekap Total 1 Sesi (Real-Time)</h2>
+          <div id="quotasList" class="space-y-2"></div>
+        </div>
+
+        <div class="border-t-2 border-dashed border-slate-200 pt-4 space-y-3">
+          <h3 class="font-extrabold text-sm text-slate-900">Re-schedule Tanggal Kunjungan</h3>
+          <div id="rescheduleInfoBox" class="hidden text-xs font-semibold rounded-2xl p-3 border-2"></div>
+          <p id="rescheduleFeedback" class="hidden text-xs font-bold rounded-2xl p-3 border-2"></p>
+
+          <div id="rescheduleForm" class="hidden space-y-2.5">
+            <label for="newDate" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide">Pilih Tanggal Baru (minimal besok / H+1)</label>
+            <input id="newDate" type="date" class="w-full border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#F59E0B] transition" />
+            <input id="rescheduleReason" type="text" placeholder="Alasan perubahan (opsional)" class="w-full border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F59E0B] transition" />
+            <button id="btnReschedule" type="button" class="w-full py-3 bg-[#F59E0B] hover:bg-amber-600 text-amber-950 rounded-2xl text-sm font-extrabold border-b-4 border-amber-700 active:border-b-2 transition">
+              Ubah Tanggal Sekarang (Otomatis)
+            </button>
+          </div>
+
+          <a id="btnOverrideWa" target="_blank" rel="noopener noreferrer" class="hidden block text-center w-full py-2.5 border-2 border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 rounded-2xl text-xs font-extrabold transition">
+            Konfirmasi Pengajuan ke Admin CS via WA
+          </a>
+
+          <div id="rescheduleHistoryBox" class="hidden space-y-1.5 pt-2">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Riwayat Perubahan Jadwal</p>
+            <div id="rescheduleHistoryList" class="space-y-1.5"></div>
+          </div>
+
+          <a id="btnCs" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-3 bg-[#58CC02] hover:bg-[#4FB802] text-white rounded-2xl text-sm font-extrabold border-b-4 border-[#46A302] active:border-b-2 transition">
+            Chat Customer Care (WhatsApp)
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const btnMenu = document.getElementById('btnMobileMenu');
+    const mobileMenu = document.getElementById('mobileMenu');
+    btnMenu.onclick = () => {
+      const isHidden = mobileMenu.classList.toggle('hidden');
+      btnMenu.setAttribute('aria-expanded', String(!isHidden));
+    };
+  </script>
+
+  <script type="module">
+    import { API_BASE, escapeHtml, formatDateOnly, safeUrl } from './assets/js/app.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token') || '';
+    const errorBox = document.getElementById('errorBox');
+    const ticketCard = document.getElementById('ticketCard');
+    const unitsCarousel = document.getElementById('unitsCarousel');
+    const unitCounter = document.getElementById('unitCounter');
+    const unitFeedback = document.getElementById('unitFeedback');
+
+    let currentUnits = [];
+    let currentRescheduleMode = 'AUTO_APPROVE';
+    let currentCsUrl = '#';
+    let activeUnitIdx = 0;
+    let feedbackTimer = null;
+    let scrollRaf = null;
+    const editingUnitIds = new Set();
+    let pendingRefresh = false;
+
+    function formatScanTime(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(d) + ' WIB';
+    }
+
+    function annotateSessions(attractions) {
+      const totals = new Map();
+      for (const a of attractions || []) {
+        totals.set(a.attraction_name, (totals.get(a.attraction_name) || 0) + 1);
+      }
+      const seen = new Map();
+      return (attractions || []).map((a) => {
+        const idx = (seen.get(a.attraction_name) || 0) + 1;
+        seen.set(a.attraction_name, idx);
+        const totalForAttr = totals.get(a.attraction_name) || 1;
+        return { ...a, session_num: idx, session_total: totalForAttr };
+      });
+    }
+
+    function getCarouselStep() {
+      const firstCard = unitsCarousel.querySelector('[data-unit-card]');
+      if (!firstCard) return unitsCarousel.clientWidth || 1;
+      const styles = window.getComputedStyle(unitsCarousel);
+      const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+      return firstCard.getBoundingClientRect().width + gap;
+    }
+
+    function updateUnitCounter() {
+      if (!currentUnits.length) return;
+      const step = getCarouselStep();
+      activeUnitIdx = Math.max(0, Math.min(currentUnits.length - 1, Math.round(unitsCarousel.scrollLeft / step)));
+      unitCounter.textContent = `${activeUnitIdx + 1}/${currentUnits.length}`;
+    }
+
+    function scrollToUnit(index, instant = false) {
+      if (!currentUnits.length) return;
+      const clamped = Math.max(0, Math.min(currentUnits.length - 1, index));
+      const step = getCarouselStep();
+      unitsCarousel.scrollTo({ left: clamped * step, behavior: instant ? 'auto' : 'smooth' });
+      activeUnitIdx = clamped;
+      unitCounter.textContent = `${activeUnitIdx + 1}/${currentUnits.length}`;
+    }
+
+    document.getElementById('btnPrevUnit').onclick = () => scrollToUnit(activeUnitIdx - 1);
+    document.getElementById('btnNextUnit').onclick = () => scrollToUnit(activeUnitIdx + 1);
+    unitsCarousel.addEventListener('scroll', () => {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = null;
+        updateUnitCounter();
+      });
+    });
+
+    function showUnitFeedback(msg, isOk) {
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      unitFeedback.className = isOk
+        ? 'text-xs font-bold rounded-2xl p-3 border-2 bg-emerald-50 border-emerald-300 text-emerald-800'
+        : 'text-xs font-bold rounded-2xl p-3 border-2 bg-rose-50 border-rose-300 text-rose-700';
+      unitFeedback.textContent = msg;
+      unitFeedback.classList.remove('hidden');
+      feedbackTimer = setTimeout(() => unitFeedback.classList.add('hidden'), 4000);
+    }
+
+    function flushPendingRefresh() {
+      if (editingUnitIds.size === 0 && pendingRefresh) {
+        pendingRefresh = false;
+        loadTicket();
+      }
+    }
+
+    function hasAnyScannedSession(quotas, units) {
+      const qUsed = (quotas || []).some((q) => Number(q.used_pax || 0) > 0 || q.usage_status === 'SUDAH_DIGUNAKAN');
+      const uUsed = (units || []).some((u) => (u.attractions || []).some((a) => a.usage_status === 'SUDAH_DIGUNAKAN'));
+      return qUsed || uUsed;
+    }
+
+    function renderUnits(units) {
+      const section = document.getElementById('unitsSection');
+      const prevIdx = activeUnitIdx;
+      currentUnits = Array.isArray(units) ? units : [];
+      if (!currentUnits.length) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      const total = currentUnits.length;
+
+      unitsCarousel.innerHTML = currentUnits
+        .map((u) => {
+          const annotated = annotateSessions(u.attractions);
+          const attrsHtml = annotated
+            .map((a) => {
+              const used = a.usage_status === 'SUDAH_DIGUNAKAN';
+              const badge = used ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800';
+              const sessionTag = a.session_total > 1
+                ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-[#1279AB] text-[9px] font-extrabold">Sesi #${a.session_num}</span>`
+                : '';
+              const scannedInfo = used && a.scanned_at
+                ? `<div class="text-[10px] text-slate-400">Scan: ${escapeHtml(formatScanTime(a.scanned_at))}</div>`
+                : '';
+              return `
+                <div class="flex justify-between items-center gap-2 text-[11px] py-1.5 border-b last:border-b-0 border-slate-100">
+                  <div class="min-w-0">
+                    <div class="truncate">
+                      <span class="font-bold text-slate-800">${escapeHtml(a.attraction_name)}</span>
+                      ${sessionTag}
+                      ${a.is_addon ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">ADD-ON</span>' : ''}
+                      <span class="text-slate-400"> • ${escapeHtml(a.location_name)}</span>
+                    </div>
+                    ${scannedInfo}
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full font-extrabold ${badge}">${escapeHtml(a.usage_status)}</span>
+                </div>`;
+            })
+            .join('');
+
+          return `
+            <div class="w-full shrink-0 snap-center bg-sky-50/70 border-2 border-sky-200 rounded-2xl p-4 space-y-3" data-unit-card="${escapeHtml(u.id)}">
+              <div class="flex justify-between items-start gap-2">
+                <div class="min-w-0">
+                  <span class="inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#1CB0F6] text-white">
+                    Peserta #${Number(u.unit_number)} dari ${total}
+                  </span>
+                  <div class="font-black text-sm text-slate-900 mt-1 truncate" data-holder-display="${escapeHtml(u.id)}">${escapeHtml(u.holder_name)}</div>
+                  <div class="text-[11px] text-slate-500 font-mono font-bold">${escapeHtml(u.unit_code)}</div>
+                </div>
+                <button type="button" data-edit-unit="${escapeHtml(u.id)}" class="btn-edit-unit shrink-0 px-2.5 py-1.5 text-[11px] font-extrabold border-2 border-sky-300 text-[#1279AB] bg-white hover:bg-sky-50 rounded-xl transition">
+                  Edit Nama
+                </button>
+              </div>
+
+              <div class="hidden bg-white border-2 border-sky-200 rounded-xl p-3 space-y-2" data-edit-form="${escapeHtml(u.id)}">
+                <input type="text" value="${escapeHtml(u.holder_name)}" maxlength="100" data-edit-input="${escapeHtml(u.id)}" class="w-full border-2 border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#1CB0F6]" placeholder="Nama peserta" />
+                <div class="flex gap-2 justify-end">
+                  <button type="button" data-cancel-unit="${escapeHtml(u.id)}" class="btn-cancel-unit px-3 py-1 text-[11px] font-bold rounded-lg border-2 border-slate-200 text-slate-600 hover:bg-slate-50">Batal</button>
+                  <button type="button" data-save-unit="${escapeHtml(u.id)}" class="btn-save-unit px-3 py-1 text-[11px] font-extrabold rounded-lg bg-[#58CC02] text-white hover:bg-[#4FB802]">Simpan</button>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border-2 border-slate-200 p-3 text-center space-y-2">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide">QR Sub (Web) — Scan di Gerbang Wahana</p>
+                <img src="${safeUrl(u.qr_image_url, '')}" alt="QR Peserta ${Number(u.unit_number)}" class="mx-auto w-36 h-36 border-2 border-sky-200 rounded-xl p-1 bg-white" />
+                <div class="border-t-2 border-dashed border-slate-200 pt-2">
+                  <p class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">Barcode Sub (Format Gelang)</p>
+                  <svg class="barcode-svg mx-auto max-w-full" style="height:auto;" data-barcode-value="${escapeHtml(u.unit_code)}"></svg>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border-2 border-slate-200 p-3">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase mb-1">Status Wahana Peserta Ini</p>
+                ${attrsHtml || '<p class="text-[11px] text-slate-400">Belum ada wahana.</p>'}
+              </div>
+            </div>`;
+        })
+        .join('');
+
+      if (window.JsBarcode) {
+        unitsCarousel.querySelectorAll('.barcode-svg').forEach((svg) => {
+          const val = svg.dataset.barcodeValue;
+          if (!val) return;
+          try {
+            window.JsBarcode(svg, val, {
+              format: 'CODE128',
+              lineColor: '#0f172a',
+              background: '#ffffff',
+              width: 1.8,
+              height: 52,
+              displayValue: true,
+              fontSize: 12,
+              margin: 10
+            });
+          } catch {
+            // abaikan error render barcode individual
+          }
+        });
+      }
+
+      unitsCarousel.querySelectorAll('.btn-edit-unit').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.editUnit;
+          const escId = CSS.escape(id);
+          const form = unitsCarousel.querySelector(`[data-edit-form="${escId}"]`);
+          const input = unitsCarousel.querySelector(`[data-edit-input="${escId}"]`);
+          editingUnitIds.add(id);
+          if (form) form.classList.remove('hidden');
+          if (input) input.focus();
+        };
+      });
+
+      unitsCarousel.querySelectorAll('.btn-cancel-unit').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.cancelUnit;
+          const form = unitsCarousel.querySelector(`[data-edit-form="${CSS.escape(id)}"]`);
+          if (form) form.classList.add('hidden');
+          editingUnitIds.delete(id);
+          flushPendingRefresh();
+        };
+      });
+
+      unitsCarousel.querySelectorAll('.btn-save-unit').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.dataset.saveUnit;
+          const escId = CSS.escape(id);
+          const input = unitsCarousel.querySelector(`[data-edit-input="${escId}"]`);
+          const holder_name = String(input?.value || '').trim();
+          if (holder_name.length < 2) {
+            showUnitFeedback('Nama peserta minimal 2 karakter.', false);
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = 'Menyimpan...';
+          try {
+            const resp = await fetch(
+              `${API_BASE}/tickets/${encodeURIComponent(token)}/units/${encodeURIComponent(id)}`,
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ holder_name })
+              }
+            );
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              showUnitFeedback(data.error || 'Gagal memperbarui nama peserta.', false);
+              return;
+            }
+            const display = unitsCarousel.querySelector(`[data-holder-display="${escId}"]`);
+            if (display) display.textContent = data.unit.holder_name;
+            const form = unitsCarousel.querySelector(`[data-edit-form="${escId}"]`);
+            if (form) form.classList.add('hidden');
+            editingUnitIds.delete(id);
+            showUnitFeedback('Nama peserta berhasil disimpan.', true);
+            flushPendingRefresh();
+          } catch {
+            showUnitFeedback('Gagal terhubung ke server. Periksa koneksi internet.', false);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Simpan';
+          }
+        };
+      });
+
+      scrollToUnit(Math.min(prevIdx, total - 1), true);
+    }
+
+    function renderQuotas(quotas) {
+      const container = document.getElementById('quotasList');
+      if (!quotas || quotas.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500">Belum ada data wahana.</p>';
+        return;
+      }
+      container.innerHTML = quotas
+        .map((q) => {
+          const used = q.usage_status === 'SUDAH_DIGUNAKAN';
+          const badge = used
+            ? 'bg-slate-200 text-slate-700'
+            : 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+          return `
+            <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50/70 flex justify-between items-center gap-2 text-xs">
+              <div>
+                <div class="font-extrabold text-slate-900">${escapeHtml(q.attraction_name)}</div>
+                <div class="text-slate-500 font-medium">${escapeHtml(q.location_name)} • ${Number(q.used_pax || 0)}/${Number(q.total_pax || 0)} pax</div>
+              </div>
+              <span class="shrink-0 px-2.5 py-0.5 rounded-full font-extrabold ${badge}">${escapeHtml(q.usage_status)}</span>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function applyRescheduleInfo(info, anyScanned) {
+      const infoBox = document.getElementById('rescheduleInfoBox');
+      const form = document.getElementById('rescheduleForm');
+      const btnSubmit = document.getElementById('btnReschedule');
+      const btnOverrideWa = document.getElementById('btnOverrideWa');
+      const newDateInput = document.getElementById('newDate');
+      const historyBox = document.getElementById('rescheduleHistoryBox');
+      const historyList = document.getElementById('rescheduleHistoryList');
+
+      if (anyScanned) {
+        currentRescheduleMode = 'BLOCKED_USED';
+        infoBox.className = 'text-xs font-semibold rounded-2xl p-3 border-2 bg-rose-50 border-rose-200 text-rose-800';
+        infoBox.textContent = 'Sebagian/seluruh sesi wahana pada tiket ini sudah di-scan. Pengajuan re-schedule mandiri tidak dapat dilakukan — silakan konfirmasi manual ke Admin CS.';
+        infoBox.classList.remove('hidden');
+        form.classList.add('hidden');
+        const waUrl = info?.whatsapp_override_url || currentCsUrl;
+        btnOverrideWa.href = safeUrl(waUrl, '#');
+        btnOverrideWa.textContent = 'Konfirmasi Manual ke Admin CS via WA';
+        btnOverrideWa.classList.remove('hidden');
+      } else if (info) {
+        currentRescheduleMode = info.mode || 'AUTO_APPROVE';
+
+        if (info.min_new_date) {
+          newDateInput.min = info.min_new_date;
+          if (!newDateInput.value || newDateInput.value < info.min_new_date) {
+            newDateInput.value = info.min_new_date;
+          }
+        }
+
+        if (info.mode === 'AUTO_APPROVE') {
+          infoBox.className = 'text-xs font-semibold rounded-2xl p-3 border-2 bg-sky-50 border-sky-200 text-[#1279AB]';
+          infoBox.textContent = `Anda dapat mengubah jadwal mandiri 1× otomatis (batas maksimal ${info.deadline_date}).`;
+          infoBox.classList.remove('hidden');
+          form.classList.remove('hidden');
+          btnSubmit.textContent = 'Ubah Tanggal Sekarang (Otomatis)';
+          btnOverrideWa.classList.add('hidden');
+        } else if (info.mode === 'MANUAL_APPROVAL') {
+          infoBox.className = 'text-xs font-semibold rounded-2xl p-3 border-2 bg-amber-50 border-amber-300 text-amber-900';
+          infoBox.textContent = info.reason || 'Pengajuan perubahan jadwal wajib menunggu persetujuan (ACC) manual CS.';
+          infoBox.classList.remove('hidden');
+          form.classList.remove('hidden');
+          btnSubmit.textContent = 'Ajukan Re-schedule (Menunggu ACC CS)';
+          btnOverrideWa.href = safeUrl(info.whatsapp_override_url || currentCsUrl, '#');
+          btnOverrideWa.textContent = 'Konfirmasi Pengajuan ke Admin CS via WA';
+          btnOverrideWa.classList.remove('hidden');
+        } else if (info.mode === 'PENDING_CS_APPROVAL') {
+          const p = info.pending_reschedule;
+          infoBox.className = 'text-xs font-semibold rounded-2xl p-3 border-2 bg-amber-50 border-amber-300 text-amber-900';
+          infoBox.textContent = p
+            ? `Pengajuan ${p.old_visit_date} → ${p.new_visit_date} sedang menunggu persetujuan (ACC) manual CS.`
+            : info.reason;
+          infoBox.classList.remove('hidden');
+          form.classList.add('hidden');
+          const waUrl = p?.whatsapp_confirm_url || info.whatsapp_override_url || currentCsUrl;
+          btnOverrideWa.href = safeUrl(waUrl, '#');
+          btnOverrideWa.textContent = 'Konfirmasi Pengajuan ke CS via WhatsApp';
+          btnOverrideWa.classList.remove('hidden');
+        } else {
+          infoBox.className = 'text-xs font-semibold rounded-2xl p-3 border-2 bg-rose-50 border-rose-200 text-rose-800';
+          infoBox.textContent = info.reason || 'Re-schedule mandiri tidak tersedia.';
+          infoBox.classList.remove('hidden');
+          form.classList.add('hidden');
+          const waUrl = info.whatsapp_override_url || currentCsUrl;
+          btnOverrideWa.href = safeUrl(waUrl, '#');
+          btnOverrideWa.textContent = 'Konfirmasi Manual ke Admin CS via WA';
+          btnOverrideWa.classList.remove('hidden');
+        }
+      }
+
+      if (info && Array.isArray(info.history) && info.history.length > 0) {
+        historyList.innerHTML = info.history.map((h) => {
+          const badge = h.status === 'APPROVED'
+            ? 'bg-emerald-100 text-emerald-800'
+            : h.status === 'PENDING_WA_CONFIRM'
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-rose-100 text-rose-700';
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] flex justify-between items-center gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800">${escapeHtml(h.old_visit_date)} → ${escapeHtml(h.new_visit_date)}</div>
+                ${h.old_schedule_status === 'NONAKTIF_DIGANTI' ? '<div class="text-[10px] text-slate-500">Jadwal lama dinonaktifkan</div>' : ''}
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge}">${escapeHtml(h.status)}</span>
+            </div>
+          `;
+        }).join('');
+        historyBox.classList.remove('hidden');
+      } else {
+        historyBox.classList.add('hidden');
+      }
+    }
+
+    function resolvePdfUrl(rawStorageUrl) {
+      const fallback = `${API_BASE}/tickets/pdf/${encodeURIComponent(token)}`;
+      if (!rawStorageUrl) return fallback;
+      if (rawStorageUrl.startsWith('/api/') && API_BASE !== '/api') {
+        return `${API_BASE}${rawStorageUrl.slice(4)}`;
+      }
+      return rawStorageUrl;
+    }
+
+    async function loadTicket() {
+      if (!token) {
+        errorBox.textContent = 'Token E-Tiket tidak ditemukan pada tautan.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const resp = await fetch(`${API_BASE}/tickets/view/${encodeURIComponent(token)}`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          errorBox.textContent = data.error || 'Gagal memuat E-Tiket.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+
+        currentCsUrl = data.whatsapp_cs_url || '#';
+        errorBox.classList.add('hidden');
+        ticketCard.classList.remove('hidden');
+        document.getElementById('ticketCode').textContent = data.ticket.ticket_code;
+        document.getElementById('customerMeta').textContent =
+          `${data.ticket.customer_name} • ${data.ticket.order_code} (${data.ticket.order_type})`;
+        document.getElementById('ticketStatusBadge').textContent = data.ticket.ticket_status;
+        document.getElementById('visitDateText').textContent = formatDateOnly(data.ticket.active_visit_date);
+        document.getElementById('qrImage').src = safeUrl(data.qr_image_url, '');
+        document.getElementById('btnPdf').href = safeUrl(resolvePdfUrl(data.ticket.pdf_storage_url), '#');
+        document.getElementById('btnCs').href = safeUrl(currentCsUrl, '#');
+
+        renderUnits(data.units);
+        renderQuotas(data.quotas);
+        applyRescheduleInfo(data.reschedule_info, hasAnyScannedSession(data.quotas, data.units));
+      } catch {
+        errorBox.textContent = 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btnReschedule').onclick = async () => {
+      const btn = document.getElementById('btnReschedule');
+      const feedback = document.getElementById('rescheduleFeedback');
+      const new_visit_date = document.getElementById('newDate').value;
+      const reasonEl = document.getElementById('rescheduleReason');
+      const reason = reasonEl.value.trim();
+
+      if (!new_visit_date) {
+        feedback.className = 'text-xs font-bold rounded-2xl p-3 border-2 bg-rose-50 border-rose-300 text-rose-700';
+        feedback.textContent = 'Pilih tanggal kunjungan baru terlebih dahulu.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+      try {
+        const resp = await fetch(`${API_BASE}/tickets/${encodeURIComponent(token)}/reschedule`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_visit_date, reason })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          feedback.className = 'text-xs font-bold rounded-2xl p-3 border-2 bg-rose-50 border-rose-300 text-rose-700';
+          feedback.textContent = data.error || 'Gagal mengubah tanggal.';
+          feedback.classList.remove('hidden');
+          return;
+        }
+        feedback.className = data.pending_approval
+          ? 'text-xs font-bold rounded-2xl p-3 border-2 bg-amber-50 border-amber-300 text-amber-900'
+          : 'text-xs font-bold rounded-2xl p-3 border-2 bg-emerald-50 border-emerald-300 text-emerald-800';
+        feedback.textContent = data.message;
+        feedback.classList.remove('hidden');
+        reasonEl.value = '';
+        await loadTicket();
+      } catch {
+        feedback.className = 'text-xs font-bold rounded-2xl p-3 border-2 bg-rose-50 border-rose-300 text-rose-700';
+        feedback.textContent = 'Gagal terhubung ke server. Periksa koneksi internet.';
+        feedback.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = currentRescheduleMode === 'MANUAL_APPROVAL'
+          ? 'Ajukan Re-schedule (Menunggu ACC CS)'
+          : 'Ubah Tanggal Sekarang (Otomatis)';
+      }
+    };
+
+    function scheduleLiveRefresh() {
+      if (editingUnitIds.size > 0) {
+        pendingRefresh = true;
+        return;
+      }
+      loadTicket();
+    }
+
+    if (token) {
+      const evt = new EventSource(`${API_BASE}/tickets/stream/${encodeURIComponent(token)}`);
+      evt.addEventListener('quota_updated', scheduleLiveRefresh);
+      evt.addEventListener('reschedule_updated', scheduleLiveRefresh);
+      evt.addEventListener('units_updated', scheduleLiveRefresh);
+      window.addEventListener('beforeunload', () => evt.close());
+    }
+
+    loadTicket();
+  </script>
+</body>
+</html>

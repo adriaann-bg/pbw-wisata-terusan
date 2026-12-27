@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Ringkasan Shift — Loket & POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Operasional Kasir</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Ringkasan Shift Hari Ini</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/admin/loket/cetak-gelang" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Cetak Gelang
+        </a>
+        <a href="/admin/loket/pos" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          + POS Walk-In
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span id="shiftMeta">Shift WIB hari ini</span>
+        <span id="counterBadge" class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 font-bold">-</span>
+      </section>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 md:p-5 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Omzet Bersih</p>
+          <p id="statNet" class="text-xl md:text-2xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Transaksi PAID hari ini</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Order Lunas</p>
+          <p id="statOrders" class="text-2xl md:text-3xl font-black text-teal-800 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Jumlah transaksi</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Pax</p>
+          <p id="statPax" class="text-2xl md:text-3xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Unit gelang / pengunjung</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Total Diskon</p>
+          <p id="statDiscount" class="text-xl md:text-2xl font-black text-emerald-700 mt-2">-</p>
+          <p id="statGross" class="text-[11px] text-slate-500 mt-1">Kotor: -</p>
+        </article>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/admin/loket/pos" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">POS</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Kasir Walk-In →</h2>
+          <p class="text-xs text-slate-500">Layani pembelian langsung di loket (Bundling & Custom).</p>
+        </a>
+        <a href="/admin/loket/cetak-gelang" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">Print</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Cetak Tiket & Gelang →</h2>
+          <p class="text-xs text-slate-500">Scan QR Master atau ketik kode tiket untuk cetak gelang barcode & struk 80mm.</p>
+        </a>
+        <a href="/admin/loket/rekap-shift" class="bg-white border border-slate-200 hover:border-teal-400 rounded-2xl p-5 shadow-sm transition space-y-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Setoran</span>
+          <h2 class="text-base font-extrabold text-slate-900 pt-1">Rekap Setoran Shift →</h2>
+          <p class="text-xs text-slate-500">Rincian tunai vs non-tunai per loket/kasir, cetak laporan, & ekspor CSV.</p>
+        </a>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Per Metode Pembayaran</h2>
+          </div>
+          <div id="methodList" class="p-4 space-y-2 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">Transaksi Shift Terbaru</h2>
+            <a href="/admin/loket/rekap-shift" class="text-xs font-bold text-teal-700 hover:underline">Rekap Lengkap →</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 font-bold">Order</th>
+                  <th class="px-4 py-3 font-bold">Pembeli</th>
+                  <th class="px-4 py-3 font-bold">Metode</th>
+                  <th class="px-4 py-3 font-bold text-right">Pax</th>
+                  <th class="px-4 py-3 font-bold text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="recentTbody" class="divide-y divide-slate-100">
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Memuat transaksi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar, ROLE_LABELS } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET'];
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'loket',
+        active: 'index',
+        user
+      });
+
+      const today = getTodayWib();
+      document.getElementById('shiftMeta').textContent = `Tanggal Shift: ${today} (WIB)`;
+      document.getElementById('counterBadge').textContent = user.assigned_counter
+        ? `${ROLE_LABELS[user.role] || user.role} • ${user.assigned_counter}`
+        : ROLE_LABELS[user.role] || user.role;
+
+      async function loadShift() {
+        const alertEl = document.getElementById('alertBox');
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/shifts/summary?date_from=${encodeURIComponent(today)}&date_to=${encodeURIComponent(today)}`,
+            { headers: getAuthHeaders() }
+          );
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            alertEl.textContent = data.error || `Gagal memuat ringkasan shift (HTTP ${resp.status}).`;
+            alertEl.classList.remove('hidden');
+            return;
+          }
+
+          const t = data.totals || {};
+          document.getElementById('statNet').textContent = formatRupiah(t.net_revenue || 0);
+          document.getElementById('statOrders').textContent = Number(t.total_orders || 0).toLocaleString('id-ID');
+          document.getElementById('statPax').textContent = Number(t.total_pax || 0).toLocaleString('id-ID');
+          document.getElementById('statDiscount').textContent = formatRupiah(t.total_discount || 0);
+          document.getElementById('statGross').textContent = `Kotor: ${formatRupiah(t.gross_revenue || 0)}`;
+
+          const methods = Array.isArray(data.by_counter_method) ? data.by_counter_method : [];
+          document.getElementById('methodList').innerHTML = methods.length
+            ? methods.map((m) => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-900 truncate">${escapeHtml(m.payment_method)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(m.counter_name)} • ${Number(m.orders_count || 0)} order / ${Number(m.total_pax || 0)} pax</p>
+                  </div>
+                  <span class="font-black text-teal-800 shrink-0">${formatRupiah(m.net_revenue)}</span>
+                </div>
+              `).join('')
+            : '<p class="text-slate-400">Belum ada transaksi shift hari ini.</p>';
+
+          const orders = (Array.isArray(data.orders) ? data.orders : []).slice(0, 10);
+          document.getElementById('recentTbody').innerHTML = orders.length
+            ? orders.map((o) => `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                    <a href="/admin/loket/cetak-gelang?code=${encodeURIComponent(o.order_code)}&from=loket" class="hover:text-teal-700 underline">
+                      ${escapeHtml(o.order_code)}
+                    </a>
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">${escapeHtml(o.customer_name || '-')}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(o.payment_method)}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right font-semibold">${Number(o.quantity || 0)}</td>
+                  <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(o.total_amount)}</td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada transaksi lunas hari ini.</td></tr>';
+        } catch {
+          alertEl.textContent = 'Tidak dapat terhubung ke server.';
+          alertEl.classList.remove('hidden');
+        }
+      }
+
+      loadShift();
+    }
+  </script>
+</body>
+</html>

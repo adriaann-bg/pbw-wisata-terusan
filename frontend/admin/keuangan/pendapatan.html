@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Pendapatan Kotor &amp; Bersih — Keuangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar" class="print:hidden"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold print:hidden"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Keuangan &amp; Rekonsiliasi</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Pendapatan Kotor &amp; Bersih</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 print:hidden">
+        <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Ekspor CSV
+        </button>
+        <button id="btnPrint" type="button" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+          Cetak
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <!-- Filter -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-end justify-between gap-3 print:hidden">
+        <form id="filterForm" class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dateFrom" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dari Tanggal Kunjungan</label>
+            <input id="dateFrom" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label for="dateTo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="dateTo" type="date" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Tampilkan
+          </button>
+        </form>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-range="7" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">7 Hari</button>
+          <button type="button" data-range="30" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">30 Hari</button>
+          <button type="button" data-range="month" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Bulan Ini</button>
+          <button type="button" data-range="all" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Semua</button>
+        </div>
+      </section>
+
+      <!-- KPI -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+        <article class="bg-slate-950 text-white rounded-2xl p-4 border border-slate-800">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-400">Net Revenue</p>
+          <p id="statNet" class="text-lg md:text-xl font-black mt-2">-</p>
+          <p class="text-[11px] text-slate-400 mt-1">Pendapatan bersih PAID</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Gross Revenue</p>
+          <p id="statGross" class="text-lg md:text-xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Subtotal sebelum promo</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Total Diskon</p>
+          <p id="statDiscount" class="text-lg md:text-xl font-black text-emerald-700 mt-2">-</p>
+          <p id="statDiscountPct" class="text-[11px] text-slate-500 mt-1">Rasio: -</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Order Lunas</p>
+          <p id="statOrders" class="text-lg md:text-xl font-black text-teal-800 mt-2">-</p>
+          <p id="statVisitors" class="text-[11px] text-slate-500 mt-1">Pax: -</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Rata-rata / Order</p>
+          <p id="statAov" class="text-lg md:text-xl font-black text-slate-900 mt-2">-</p>
+          <p class="text-[11px] text-slate-500 mt-1">Average order value</p>
+        </article>
+      </section>
+
+      <!-- Status Breakdown & Chart -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-extrabold text-slate-900">Breakdown Status Pembayaran</h2>
+          </div>
+          <div id="statusList" class="p-4 space-y-2.5 text-xs">
+            <p class="text-slate-400">Memuat...</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Grafik Tren Harian (PAID)</h2>
+              <p id="chartCapNote" class="text-[11px] text-slate-500">Berdasarkan tanggal kunjungan (maks. 90 tanggal).</p>
+            </div>
+            <div class="flex rounded-xl border border-slate-200 p-0.5 bg-slate-50 text-[11px] font-bold">
+              <button type="button" data-metric="net" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white">Omzet</button>
+              <button type="button" data-metric="visitors" class="px-2.5 py-1 rounded-lg text-slate-600">Pax</button>
+            </div>
+          </div>
+          <div id="dailyChart" class="h-52 flex items-end gap-1.5 overflow-x-auto pt-4 pb-2 border-b border-slate-200">
+            <p class="text-xs text-slate-400 m-auto">Memuat grafik...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabel Harian -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Rincian Pendapatan per Tanggal Kunjungan</h2>
+          <span id="rowCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">0 tanggal</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="px-4 py-3 font-bold">Tanggal</th>
+                <th class="px-4 py-3 font-bold text-right">Order</th>
+                <th class="px-4 py-3 font-bold text-right">Pengunjung (Pax)</th>
+                <th class="px-4 py-3 font-bold text-right">Kotor</th>
+                <th class="px-4 py-3 font-bold text-right">Diskon</th>
+                <th class="px-4 py-3 font-bold text-right">Bersih</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTbody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs print:hidden">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      addDays,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'MANAJEMEN', 'KEUANGAN'];
+    const STATUS_COLORS = {
+      PAID: 'bg-emerald-100 text-emerald-800',
+      PENDING: 'bg-amber-100 text-amber-800',
+      EXPIRED: 'bg-slate-200 text-slate-700',
+      FAILED: 'bg-rose-100 text-rose-800',
+      CANCELLED: 'bg-rose-100 text-rose-800'
+    };
+
+    function neutralizeCsvCell(value) {
+      const s = String(value ?? '');
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    }
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'keuangan',
+        active: 'pendapatan',
+        user
+      });
+
+      const today = getTodayWib();
+      const dateFromEl = document.getElementById('dateFrom');
+      const dateToEl = document.getElementById('dateTo');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      dateFromEl.value = addDays(today, -29);
+      dateToEl.value = today;
+
+      let state = { daily: [], metric: 'net', page: 1 };
+
+      function showAlert(msg) {
+        const el = document.getElementById('alertBox');
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function renderChart() {
+        const box = document.getElementById('dailyChart');
+        const rows = state.daily;
+        if (!rows.length) {
+          box.innerHTML = '<p class="text-xs text-slate-400 m-auto">Tidak ada data transaksi PAID pada periode ini.</p>';
+          return;
+        }
+        const key = state.metric === 'visitors' ? 'visitors' : 'net_revenue';
+        const maxVal = Math.max(1, ...rows.map((r) => Number(r[key] || 0)));
+
+        box.innerHTML = rows.map((r) => {
+          const val = Number(r[key] || 0);
+          const heightPct = Math.max(4, Math.round((val / maxVal) * 100));
+          const titleText = state.metric === 'visitors'
+            ? `${r.label}: ${val.toLocaleString('id-ID')} pax`
+            : `${r.label}: ${formatRupiah(val)}`;
+          return `
+            <div class="flex flex-col items-center justify-end h-full min-w-[24px] flex-1 group" title="${escapeHtml(titleText)}">
+              <div class="w-full max-w-[34px] rounded-t-md ${state.metric === 'visitors' ? 'bg-cyan-600 group-hover:bg-cyan-500' : 'bg-teal-600 group-hover:bg-teal-500'} transition" style="height:${heightPct}%"></div>
+              <span class="text-[9px] text-slate-500 mt-1 whitespace-nowrap">${escapeHtml(String(r.label || '').slice(5))}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderDailyTable() {
+        const tbody = document.getElementById('dailyTbody');
+        if (!state.daily.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada data pendapatan pada periode ini.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? state.daily.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(state.daily.length / pageSize));
+        state.page = Math.max(1, Math.min(state.page, totalPages));
+        const start = (state.page - 1) * pageSize;
+        const slice = state.daily.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${state.daily.length} tanggal (Hal ${state.page}/${totalPages})`;
+        btnPrev.disabled = state.page <= 1;
+        btnNext.disabled = state.page >= totalPages;
+
+        tbody.innerHTML = slice.map((r) => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.label)}</td>
+            <td class="px-4 py-3 text-right">${Number(r.orders_count || 0).toLocaleString('id-ID')}</td>
+            <td class="px-4 py-3 text-right">${Number(r.visitors || 0).toLocaleString('id-ID')}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${formatRupiah(r.gross_revenue)}</td>
+            <td class="px-4 py-3 text-right text-emerald-700 whitespace-nowrap">${formatRupiah(r.total_discount)}</td>
+            <td class="px-4 py-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRupiah(r.net_revenue)}</td>
+          </tr>
+        `).join('');
+      }
+
+      async function loadData() {
+        showAlert('');
+        const df = dateFromEl.value;
+        const dt = dateToEl.value;
+        if (df && dt && df > dt) {
+          showAlert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+          return;
+        }
+        const qs = new URLSearchParams();
+        if (df) qs.set('date_from', df);
+        if (dt) qs.set('date_to', dt);
+
+        try {
+          const resp = await fetch(
+            `${API_BASE}/admin/reports/finance${qs.toString() ? `?${qs.toString()}` : ''}`,
+            { headers: getAuthHeaders() }
+          );
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || `Gagal memuat laporan pendapatan (HTTP ${resp.status}).`);
+            return;
+          }
+
+          const t = data.totals || {};
+          const gross = Number(t.gross_revenue || 0);
+          const disc = Number(t.total_discount || 0);
+          const net = Number(t.net_revenue || 0);
+          const orders = Number(t.total_orders_paid || 0);
+          const visitors = Number(t.total_visitors || 0);
+
+          document.getElementById('statNet').textContent = formatRupiah(net);
+          document.getElementById('statGross').textContent = formatRupiah(gross);
+          document.getElementById('statDiscount').textContent = formatRupiah(disc);
+          document.getElementById('statDiscountPct').textContent = `Rasio: ${gross > 0 ? ((disc / gross) * 100).toFixed(1) : '0.0'}%`;
+          document.getElementById('statOrders').textContent = orders.toLocaleString('id-ID');
+          document.getElementById('statVisitors').textContent = `Pax: ${visitors.toLocaleString('id-ID')}`;
+          document.getElementById('statAov').textContent = orders > 0 ? formatRupiah(Math.round(net / orders)) : 'Rp 0';
+
+          const statuses = Array.isArray(data.status_breakdown) ? data.status_breakdown : [];
+          document.getElementById('statusList').innerHTML = statuses.length
+            ? statuses.map((s) => {
+                const badgeCls = STATUS_COLORS[s.payment_status] || 'bg-slate-100 text-slate-700';
+                return `
+                  <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${escapeHtml(s.payment_status)}</span>
+                      <p class="text-[11px] text-slate-500 pt-0.5">${Number(s.orders_count || 0).toLocaleString('id-ID')} transaksi</p>
+                    </div>
+                    <span class="font-black text-slate-900">${formatRupiah(s.total_amount)}</span>
+                  </div>
+                `;
+              }).join('')
+            : '<p class="text-slate-400">Belum ada transaksi pada periode ini.</p>';
+
+          state.daily = Array.isArray(data.daily_revenue) ? data.daily_revenue : [];
+          state.page = 1;
+          document.getElementById('rowCountBadge').textContent = `${state.daily.length} tanggal`;
+          document.getElementById('chartCapNote').textContent = state.daily.length >= 90
+            ? 'Menampilkan 90 tanggal pertama sesuai batas API.'
+            : 'Berdasarkan tanggal kunjungan (maks. 90 tanggal).';
+
+          renderChart();
+          renderDailyTable();
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadData();
+      });
+
+      pageSizeEl.addEventListener('change', () => {
+        state.page = 1;
+        renderDailyTable();
+      });
+      btnPrev.addEventListener('click', () => {
+        state.page -= 1;
+        renderDailyTable();
+      });
+      btnNext.addEventListener('click', () => {
+        state.page += 1;
+        renderDailyTable();
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          const now = getTodayWib();
+          if (r === 'all') {
+            dateFromEl.value = '';
+            dateToEl.value = '';
+          } else if (r === 'month') {
+            dateFromEl.value = `${now.slice(0, 7)}-01`;
+            dateToEl.value = now;
+          } else {
+            dateFromEl.value = addDays(now, -(Number(r) - 1));
+            dateToEl.value = now;
+          }
+          loadData();
+        });
+      });
+
+      document.querySelectorAll('[data-metric]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.metric = btn.dataset.metric;
+          document.querySelectorAll('[data-metric]').forEach((b) => {
+            const active = b.dataset.metric === state.metric;
+            b.className = active
+              ? 'px-2.5 py-1 rounded-lg bg-teal-700 text-white'
+              : 'px-2.5 py-1 rounded-lg text-slate-600';
+          });
+          renderChart();
+        });
+      });
+
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (!state.daily.length) {
+          showAlert('Tidak ada baris harian untuk diekspor.');
+          return;
+        }
+        const headers = ['tanggal', 'order_paid', 'pengunjung_pax', 'gross_revenue', 'total_discount', 'net_revenue'];
+        const lines = [
+          headers.join(','),
+          ...state.daily.map((r) => [
+            r.label,
+            Number(r.orders_count || 0),
+            Number(r.visitors || 0),
+            Number(r.gross_revenue || 0),
+            Number(r.total_discount || 0),
+            Number(r.net_revenue || 0)
+          ].map(neutralizeCsvCell).join(','))
+        ];
+        const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `pendapatan-harian-${dateFromEl.value || 'semua'}-${dateToEl.value || getTodayWib()}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadData();
+    }
+  </script>
+</body>
+</html>

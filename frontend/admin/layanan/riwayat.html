@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Riwayat Perubahan Jadwal — Layanan &amp; Re-schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Layanan &amp; Re-schedule</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Riwayat Perubahan Jadwal</h1>
+        </div>
+      </div>
+      <button id="btnExport" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">
+        Ekspor CSV
+      </button>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div id="alertBox" class="hidden rounded-xl px-4 py-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700"></div>
+
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <form id="filterForm" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="searchInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cari</label>
+            <input id="searchInput" type="text" placeholder="Tiket / Order / Nama / Email" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600" />
+          </div>
+          <div>
+            <label for="statusFilter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+            <select id="statusFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600">
+              <option value="">Semua Status</option>
+              <option value="PENDING_WA_CONFIRM">PENDING_WA_CONFIRM</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+          </div>
+          <div>
+            <label for="typeFilter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Jalur</label>
+            <select id="typeFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600">
+              <option value="">Semua Jalur</option>
+              <option value="MANDIRI">Mandiri Pengunjung</option>
+              <option value="OVERRIDE">Manual Override Staf</option>
+            </select>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+            Terapkan Filter
+          </button>
+        </form>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-[10px] uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Waktu Ajuan</th>
+                <th class="px-4 py-3">Tiket &amp; Order</th>
+                <th class="px-4 py-3">Pengunjung</th>
+                <th class="px-4 py-3">Perubahan Tanggal</th>
+                <th class="px-4 py-3">Jalur &amp; Alasan</th>
+                <th class="px-4 py-3">Status &amp; Diproses Oleh</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat riwayat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span id="pageInfo">Menampilkan 0 data</span>
+            <select id="pageSize" class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="ALL">Semua</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">← Sebelumnya</button>
+            <button id="btnNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Berikutnya →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { API_BASE, getAuthHeaders, clearAuthSession, escapeHtml, formatDateOnly, getTodayWib } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar } from '/assets/js/admin-sidebar.js';
+    import { openCustomerHistoryDrawer } from '/assets/js/modules/customer-history.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'CS_TICKETING', 'LOKET_UTAMA', 'MANAJEMEN'];
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'layanan',
+        active: 'riwayat',
+        user
+      });
+
+      const alertBox = document.getElementById('alertBox');
+      const tableBody = document.getElementById('tableBody');
+      const pageSizeEl = document.getElementById('pageSize');
+      const pageInfoEl = document.getElementById('pageInfo');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      let allRows = [];
+      let currentPage = 1;
+
+      function showAlert(msg) {
+        if (!msg) {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+          return;
+        }
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      }
+
+      function fmtDateTime(val) {
+        if (!val) return '-';
+        return new Date(val).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'short',
+          timeStyle: 'short'
+        });
+      }
+
+      function csvSafe(val) {
+        const s = String(val ?? '');
+        const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+        return `"${guarded.replace(/"/g, '""')}"`;
+      }
+
+      function statusBadge(status) {
+        if (status === 'APPROVED') return 'bg-emerald-100 text-emerald-800';
+        if (status === 'REJECTED') return 'bg-rose-100 text-rose-800';
+        return 'bg-amber-100 text-amber-800';
+      }
+
+      function renderTablePage() {
+        if (!allRows.length) {
+          tableBody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>';
+          pageInfoEl.textContent = 'Menampilkan 0 data';
+          btnPrev.disabled = true;
+          btnNext.disabled = true;
+          return;
+        }
+
+        const sizeRaw = pageSizeEl.value;
+        const pageSize = sizeRaw === 'ALL' ? allRows.length : Math.max(1, Number(sizeRaw));
+        const totalPages = Math.max(1, Math.ceil(allRows.length / pageSize));
+        currentPage = Math.max(1, Math.min(currentPage, totalPages));
+
+        const start = (currentPage - 1) * pageSize;
+        const slice = allRows.slice(start, start + pageSize);
+
+        pageInfoEl.textContent = `Menampilkan ${start + 1}–${start + slice.length} dari ${allRows.length} data (Hal ${currentPage}/${totalPages})`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        tableBody.innerHTML = slice.map((r, idx) => {
+          const globalIdx = start + idx;
+          const isOverride = String(r.reason || '').toUpperCase().startsWith('[OVERRIDE');
+          const isSuperAdmin = String(r.customer_type || '').toUpperCase() === 'SUPER_ADMIN';
+          return `
+            <tr class="hover:bg-slate-50 align-top">
+              <td class="px-4 py-3 whitespace-nowrap text-slate-500">${escapeHtml(fmtDateTime(r.requested_at))}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <a href="/admin/transaksi/tiket?code=${encodeURIComponent(r.ticket_code)}&from=layanan" class="font-mono font-bold text-teal-700 hover:underline">${escapeHtml(r.ticket_code)}</a>
+                <div class="text-[11px] font-mono text-slate-500">${escapeHtml(r.order_code)}</div>
+                ${r.is_addon ? '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">ADD-ON</span>' : ''}
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-semibold text-slate-800">${escapeHtml(r.customer_name)}</span>
+                  ${isSuperAdmin ? '<span class="px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[9px] font-bold">SUPER_ADMIN</span>' : ''}
+                </div>
+                ${r.customer_code ? `<div class="font-mono text-[10px] text-slate-400">${escapeHtml(r.customer_code)}</div>` : ''}
+                <div class="text-[11px] text-slate-500">${escapeHtml(r.customer_email || '-')}</div>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div>${escapeHtml(formatDateOnly(r.old_visit_date))} →</div>
+                <div class="font-bold text-teal-700">${escapeHtml(formatDateOnly(r.new_visit_date))}</div>
+                ${r.old_schedule_status === 'NONAKTIF_DIGANTI' ? '<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-bold">Jadwal lama dinonaktifkan</span>' : ''}
+              </td>
+              <td class="px-4 py-3 max-w-xs">
+                <span class="inline-block mb-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isOverride ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-700'}">
+                  ${isOverride ? 'OVERRIDE' : 'MANDIRI'}
+                </span>
+                <p class="text-[11px] text-slate-600 break-words">${escapeHtml(r.reason || '-')}</p>
+                ${r.processed_note && !isOverride ? `<p class="text-[10px] text-slate-400 mt-0.5">Catatan: ${escapeHtml(r.processed_note)}</p>` : ''}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge(r.status)}">
+                  ${escapeHtml(r.status)}
+                </span>
+                ${r.processed_by_name ? `<div class="text-[10px] text-slate-500 mt-1">Oleh: ${escapeHtml(r.processed_by_name)}</div>` : ''}
+                ${r.processed_at ? `<div class="text-[10px] text-slate-400">${escapeHtml(fmtDateTime(r.processed_at))}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <button type="button" data-history-idx="${globalIdx}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold">
+                  Riwayat
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tableBody.querySelectorAll('[data-history-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const row = allRows[Number(btn.dataset.historyIdx)];
+            if (!row) return;
+            const query = {};
+            if (row.customer_email) query.email = row.customer_email;
+            if (row.ticket_code) query.ticket_code = row.ticket_code;
+            else if (row.order_code) query.order_code = row.order_code;
+            openCustomerHistoryDrawer({
+              query,
+              from: 'layanan',
+              initialTab: 'reschedules',
+              user
+            });
+          });
+        });
+      }
+
+      async function loadHistory() {
+        showAlert('');
+        const qs = new URLSearchParams();
+        const search = document.getElementById('searchInput').value.trim();
+        const status = document.getElementById('statusFilter').value;
+        const type = document.getElementById('typeFilter').value;
+        if (search) qs.set('search', search);
+        if (status) qs.set('status', status);
+        if (type) qs.set('type', type);
+
+        tableBody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Memuat riwayat...</td></tr>';
+        try {
+          const resp = await fetch(`${API_BASE}/admin/reschedules?${qs.toString()}`, { headers: getAuthHeaders() });
+          if (resp.status === 401) {
+            clearAuthSession();
+            window.location.replace('/admin-login');
+            return;
+          }
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.error || 'Gagal memuat riwayat perubahan jadwal.');
+            tableBody.innerHTML = '';
+            return;
+          }
+
+          allRows = Array.isArray(data.reschedules) ? data.reschedules : [];
+          currentPage = 1;
+          renderTablePage();
+        } catch {
+          showAlert('Tidak dapat terhubung ke server.');
+          tableBody.innerHTML = '';
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadHistory();
+      });
+
+      pageSizeEl.addEventListener('change', () => {
+        currentPage = 1;
+        renderTablePage();
+      });
+
+      btnPrev.addEventListener('click', () => {
+        currentPage -= 1;
+        renderTablePage();
+      });
+
+      btnNext.addEventListener('click', () => {
+        currentPage += 1;
+        renderTablePage();
+      });
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const header = ['Waktu Ajuan', 'Kode Tiket', 'Kode Order', 'Nama', 'Email', 'Tanggal Lama', 'Tanggal Baru', 'Status Jadwal Lama', 'Jalur', 'Alasan', 'Status', 'Diproses Oleh', 'Waktu Proses', 'Catatan'];
+        const lines = [
+          header.map(csvSafe).join(','),
+          ...allRows.map((r) => {
+            const isOverride = String(r.reason || '').toUpperCase().startsWith('[OVERRIDE');
+            return [
+              fmtDateTime(r.requested_at),
+              r.ticket_code,
+              r.order_code,
+              r.customer_name,
+              r.customer_email || '',
+              formatDateOnly(r.old_visit_date),
+              formatDateOnly(r.new_visit_date),
+              r.old_schedule_status || '',
+              isOverride ? 'OVERRIDE' : 'MANDIRI',
+              r.reason || '',
+              r.status,
+              r.processed_by_name || '',
+              r.processed_at ? fmtDateTime(r.processed_at) : '',
+              r.processed_note || ''
+            ].map(csvSafe).join(',');
+          })
+        ];
+        const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `riwayat-reschedule-${getTodayWib()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      });
+
+      loadHistory();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Riwayat Pemesanan Tiket — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#F0F9FF] text-slate-900 min-h-screen font-sans">
+  <!-- Navbar Tema Cerah -->
+  <header class="sticky top-0 z-30 bg-[#58CC02] border-b-4 border-[#46A302] text-white shadow-sm">
+    <div class="max-w-4xl mx-auto px-5 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-2xl bg-white text-[#46A302] font-black text-sm flex items-center justify-center border-b-2 border-emerald-200">
+          WT
+        </span>
+        <div>
+          <h1 class="text-base md:text-lg font-extrabold leading-tight">Riwayat Pemesanan</h1>
+          <p class="text-[10px] font-bold text-emerald-50 uppercase tracking-wider">Member &amp; Guest Orders</p>
+        </div>
+      </a>
+
+      <nav class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Pesan Tiket</a>
+        <a href="/riwayat" class="px-3 py-1.5 rounded-xl bg-white text-[#46A302] border-b-2 border-emerald-200">Riwayat Tiket</a>
+        <a href="/cek-tiket.html" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Cek Tiket</a>
+        <a id="navLoginMember" href="/auth" class="px-3 py-1.5 rounded-xl bg-[#1CB0F6] hover:bg-[#1899D6] border-b-2 border-[#1279AB] transition">Login Member</a>
+        <a id="navPortalAdmin" href="/admin-login" class="hidden px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition">Portal Admin</a>
+        <a id="navStaffDashboard" href="/admin" class="hidden px-3 py-1.5 rounded-xl bg-[#F59E0B] hover:bg-amber-600 text-amber-950 border-b-2 border-amber-700 transition">Dashboard</a>
+        <span id="navUserBadge" class="hidden px-3 py-1 bg-white/20 border border-white/30 rounded-full text-[11px] font-bold"></span>
+        <button id="btnLogout" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 transition">Keluar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-5 space-y-4">
+    <div id="historyList" class="space-y-3">
+      <p class="text-sm font-semibold text-slate-500">Memuat riwayat pemesanan...</p>
+    </div>
+  </main>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      getStoredUser,
+      clearAuthSession,
+      escapeHtml,
+      formatDateOnly,
+      formatRupiah,
+      safeUrl
+    } from './assets/js/app.js';
+
+    async function loadHistory() {
+      const resp = await fetch(`${API_BASE}/orders/history`, {
+        headers: getAuthHeaders()
+      });
+      const data = await resp.json();
+      const container = document.getElementById('historyList');
+
+      if (!resp.ok) {
+        container.innerHTML = `<div class="bg-rose-50 border-2 border-rose-200 text-rose-700 rounded-2xl p-4 text-sm font-bold">${escapeHtml(data.error || 'Gagal memuat riwayat.')}</div>`;
+        return;
+      }
+      if (!data.orders || data.orders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-8 rounded-3xl border-2 border-slate-200 shadow-sm text-center space-y-3">
+            <p class="text-slate-600 text-sm font-semibold">Belum ada riwayat pemesanan di akun atau browser ini.</p>
+            <a href="/" class="inline-block px-5 py-2.5 bg-[#58CC02] hover:bg-[#4FB802] text-white rounded-2xl text-sm font-extrabold border-b-4 border-[#46A302] transition">
+              Pesan Tiket Sekarang
+            </a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = data.orders
+        .map((o) => {
+          const isPaid = o.payment_status === 'PAID';
+          const badgeColor = isPaid
+            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'bg-amber-100 text-amber-800 border border-amber-300';
+          const actionBtn =
+            isPaid && o.ticket_token
+              ? `<a href="/ticket?token=${encodeURIComponent(o.ticket_token)}" class="px-4 py-2 bg-[#1CB0F6] hover:bg-[#1899D6] text-white rounded-xl text-xs font-extrabold border-b-2 border-[#1279AB] transition">Buka E-Tiket</a>`
+              : `<a href="/payment?order_id=${encodeURIComponent(o.id)}" class="px-4 py-2 bg-[#F59E0B] hover:bg-amber-600 text-amber-950 rounded-xl text-xs font-extrabold border-b-2 border-amber-700 transition">Lanjutkan Bayar</a>`;
+          const pdfBtn = o.pdf_storage_url
+            ? `<a href="${escapeHtml(safeUrl(o.pdf_storage_url, '#'))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 border-2 border-sky-300 bg-sky-50 hover:bg-sky-100 rounded-xl text-xs font-extrabold text-sky-800 transition">Unduh PDF</a>`
+            : '';
+
+          return `
+            <div class="bg-white p-5 rounded-3xl border-2 border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-extrabold text-sm text-slate-900">${escapeHtml(o.order_code)}</span>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full font-extrabold ${badgeColor}">${escapeHtml(o.payment_status)}</span>
+                  ${o.ticket_code ? `<span class="text-xs font-bold text-slate-500">(${escapeHtml(o.ticket_code)})</span>` : ''}
+                </div>
+                <div class="text-xs font-medium text-slate-500">
+                  Jenis: <strong class="text-slate-700">${escapeHtml(o.order_type)}</strong> • Kunjungan: <strong class="text-slate-700">${escapeHtml(formatDateOnly(o.visit_date))}</strong> • ${Number(o.quantity || 0)} pax
+                </div>
+                <div class="font-black text-[#46A302] text-base">${formatRupiah(o.total_amount)}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${pdfBtn}
+                ${actionBtn}
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    const u = getStoredUser();
+    if (u) {
+      document.getElementById('navLoginMember').classList.add('hidden');
+      document.getElementById('navPortalAdmin').classList.add('hidden');
+      if (u.role !== 'MEMBER') {
+        const dash = document.getElementById('navStaffDashboard');
+        dash.href = u.role === 'SCANNER' ? '/scanner' : '/admin';
+        dash.textContent = u.role === 'SCANNER' ? 'Portal Scanner' : 'Dashboard Admin';
+        dash.classList.remove('hidden');
+      }
+      const b = document.getElementById('navUserBadge');
+      b.textContent = `Halo, ${u.full_name} (${u.role})`;
+      b.classList.remove('hidden');
+      const out = document.getElementById('btnLogout');
+      out.classList.remove('hidden');
+      out.onclick = () => {
+        clearAuthSession();
+        window.location.reload();
+      };
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

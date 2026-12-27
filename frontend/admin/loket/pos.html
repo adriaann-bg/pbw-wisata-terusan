@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Kasir Walk-In (POS) & Add-On — Wisata Terusan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex">
+  <div id="adminSidebar"></div>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="lg:hidden w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 font-bold"
+          aria-label="Buka menu"
+        >
+          ☰
+        </button>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-teal-700">Operasional Kasir</p>
+          <h1 class="text-base md:text-lg font-extrabold tracking-tight truncate">Kasir Walk-In (POS) &amp; Add-On</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/admin/loket/" class="hidden sm:inline-flex px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Ringkasan Shift
+        </a>
+        <a href="/admin/loket/cetak-gelang" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Cetak Gelang
+        </a>
+        <a href="/cek-tiket.html" target="_blank" rel="noopener noreferrer" class="hidden md:inline-flex px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Cek Tiket
+        </a>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-6 space-y-5 max-w-7xl w-full mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+          <button id="tabNew" type="button" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-teal-700 text-white transition">
+1. Transaksi Baru (Walk-In)
+          </button>
+          <button id="tabAddon" type="button" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg text-slate-600 hover:bg-slate-100 transition">
+2. Tambah Wahana (Add-On)
+          </button>
+        </div>
+        <span id="cashierMeta" class="text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-3 py-1.5">
+          Memuat sesi kasir...
+        </span>
+      </div>
+
+      <div id="alertBox" class="hidden rounded-xl border px-4 py-3 text-xs md:text-sm font-semibold"></div>
+
+      <!-- MODE 1: WALK-IN -->
+      <section id="panelNew" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-slate-900">Pilih Jenis Tiket</h2>
+              <div class="inline-flex rounded-xl border border-slate-300 overflow-hidden text-xs font-bold">
+                <button id="btnTypeBundling" type="button" class="px-3.5 py-1.5 bg-teal-700 text-white">Paket Bundling</button>
+                <button id="btnTypeCustom" type="button" class="px-3.5 py-1.5 bg-white text-slate-600 hover:bg-slate-50">Custom Wahana</button>
+              </div>
+            </div>
+            <div id="newBundlingWrap" class="grid sm:grid-cols-2 gap-3">
+              <p class="text-xs text-slate-400">Memuat paket bundling...</p>
+            </div>
+            <div id="newCustomWrap" class="hidden grid sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <aside class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm h-fit space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900 border-b border-slate-200 pb-2.5">Data Tamu &amp; Pembayaran</h2>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label for="custName" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Lengkap Tamu</label>
+              <input id="custName" type="text" placeholder="Contoh: Budi Santoso" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="custEmail" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Email (untuk E-Tiket)</label>
+              <input id="custEmail" type="email" placeholder="tamu@contoh.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="custPhone" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">No. WhatsApp</label>
+              <input id="custPhone" type="text" placeholder="628123456789" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="visitDate" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tgl Kunjungan</label>
+                <input id="visitDate" type="date" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label for="qtyInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Jumlah Pax</label>
+                <input id="qtyInput" type="number" min="1" max="20" value="1" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+            <div>
+              <label for="payMethod" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Metode Pembayaran Loket</label>
+              <select id="payMethod" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="CASH">CASH (Tunai)</option>
+                <option value="QRIS_LOKET">QRIS Loket</option>
+                <option value="DOKU">Via DOKU (VA / E-Wallet / Paylater / Kartu)</option>
+              </select>
+              <p id="dokuMethodHint" class="hidden text-[11px] text-teal-700 mt-1">
+                Setelah diproses, Anda akan dialihkan ke halaman DOKU untuk memilih metode pembayaran.
+              </p>
+            </div>
+            <div>
+              <label for="salesChannel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kanal Loket</label>
+              <select id="salesChannel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="LOKET_UTAMA">LOKET_UTAMA</option>
+                <option value="SUB_LOKET">SUB_LOKET</option>
+              </select>
+            </div>
+            <div>
+              <label for="promoInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kode Promo (Opsional)</label>
+              <div class="flex gap-1.5">
+                <input id="promoInput" type="text" placeholder="LIBURAN15" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-xs uppercase font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <button id="btnClaimPromo" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold shrink-0 transition">
+                  Klaim
+                </button>
+                <button id="btnClearPromo" type="button" class="hidden px-2.5 py-2 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0 transition">
+                  Hapus
+                </button>
+              </div>
+              <p id="promoFeedback" class="hidden text-[11px] mt-1 font-semibold"></p>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-200 pt-3 space-y-1 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Subtotal</span><span id="newSubtotal" class="font-bold text-slate-900">Rp 0</span></div>
+            <div id="newDiscountRow" class="hidden flex justify-between text-emerald-700">
+              <span>Diskon (<span id="newPromoCodeLabel" class="font-mono font-bold">-</span>)</span>
+              <span id="newDiscount" class="font-bold">- Rp 0</span>
+            </div>
+            <div class="flex justify-between text-sm font-black text-teal-800"><span>Estimasi Total</span><span id="newTotal">Rp 0</span></div>
+          </div>
+
+          <button id="btnSubmitNew" type="button" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 text-white font-bold text-xs md:text-sm transition">
+            Proses Bayar &amp; Terbitkan Tiket
+          </button>
+          <div id="newResult" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2"></div>
+        </aside>
+      </section>
+
+      <!-- MODE 2: ADD-ON -->
+      <section id="panelAddon" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">Scan / Cari Tiket Awal Pengunjung</h2>
+            <form id="formLookup" class="flex flex-col sm:flex-row gap-2">
+              <input id="lookupCode" type="text" placeholder="Scan atau ketik kode tiket (BD-...) atau gelang (-U01)..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs md:text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs md:text-sm font-bold shrink-0 transition">
+                Cek Tiket
+              </button>
+            </form>
+
+            <div id="lookupInfo" class="hidden border-t border-slate-200 pt-3 space-y-3">
+              <div class="grid sm:grid-cols-3 gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Kode Tiket</span><strong id="lkTicketCode" class="font-mono text-slate-900">-</strong></div>
+                <div>
+                  <span class="text-[10px] font-bold uppercase text-slate-400 block">Nama Pembeli</span>
+                  <strong id="lkCustomerName" class="text-slate-900">-</strong>
+                  <span id="lkCustomerCode" class="hidden block font-mono text-[10px] text-slate-400"></span>
+                </div>
+                <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Tgl Kunjungan</span><strong id="lkVisitDate" class="text-slate-900">-</strong></div>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pilih Gelang Peserta Penerima Add-On (Isolasi Unit)</h3>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btnSelectAllUnits" type="button" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold transition">
+                      Pilih Semua
+                    </button>
+                    <button id="btnClearAllUnits" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-[10px] font-bold transition">
+                      Batal Pilih Semua
+                    </button>
+                  </div>
+                </div>
+                <p id="lkAutoSelectHint" class="hidden text-[11px] font-semibold text-teal-700 mb-1.5"></p>
+                <div id="lkUnitsWrap" class="grid sm:grid-cols-2 gap-2"></div>
+              </div>
+              <div>
+                <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Wahana yang Sudah Dimiliki Tiket Ini</h3>
+                <div id="lkExistingQuotas" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">Pilih Wahana Tambahan (Add-On)</h2>
+            <div id="addonAttractionsWrap" class="grid sm:grid-cols-2 gap-3">
+              <p class="text-xs text-slate-400">Memuat daftar wahana...</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-sm h-fit space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900 border-b border-slate-200 pb-2.5">Ringkasan Add-On</h2>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label for="addonQty" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Jumlah Pax (Otomatis dari unit terpilih)</label>
+              <input id="addonQty" type="number" min="1" max="20" value="1" disabled class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-100 text-slate-500 cursor-not-allowed font-bold" />
+            </div>
+            <div>
+              <label for="addonPayMethod" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Metode Pembayaran</label>
+              <select id="addonPayMethod" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="CASH">CASH (Tunai)</option>
+                <option value="QRIS_LOKET">QRIS Loket</option>
+                <option value="DOKU">Via DOKU (VA / E-Wallet / Paylater / Kartu)</option>
+              </select>
+              <p id="addonDokuMethodHint" class="hidden text-[11px] text-teal-700 mt-1">
+                Setelah diproses, Anda akan dialihkan ke halaman DOKU untuk memilih metode pembayaran.
+              </p>
+            </div>
+          </div>
+          <div id="addonSelectedList" class="text-xs text-slate-600 space-y-1 border-t border-slate-200 pt-2">
+            <p class="text-slate-400">Belum ada wahana dipilih.</p>
+          </div>
+          <div class="border-t border-slate-200 pt-3 flex justify-between text-sm font-black text-teal-800">
+            <span>Total Add-On</span>
+            <span id="addonTotal">Rp 0</span>
+          </div>
+          <button id="btnSubmitAddon" type="button" disabled class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 text-white font-bold text-xs md:text-sm transition">
+            Bayar &amp; Tambahkan ke Unit Terpilih
+          </button>
+          <div id="addonResult" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2"></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      API_BASE,
+      getAuthHeaders,
+      clearAuthSession,
+      escapeHtml,
+      getTodayWib,
+      formatRupiah
+    } from '/assets/js/app.js';
+    import { requireStaffSession, renderAdminSidebar, ROLE_LABELS } from '/assets/js/admin-sidebar.js';
+
+    const ALLOWED_ROLES = ['SUPER_ADMIN', 'LOKET_UTAMA', 'SUB_LOKET'];
+
+    const user = requireStaffSession(ALLOWED_ROLES);
+    if (user) {
+      renderAdminSidebar({
+        container: '#adminSidebar',
+        module: 'loket',
+        active: 'pos',
+        user
+      });
+
+      let catalog = { packages: [], attractions: [] };
+      let newOrderType = 'BUNDLING';
+      let selectedPackageId = null;
+      const selectedNewAttrIds = new Set();
+      let appliedPromo = null; // { code, discount_amount }
+      let lookedUpTicket = null;
+      let lookedUpUnits = [];
+      let lookedUpUnitUsages = [];
+      let selectedUnitIds = new Set();
+      const selectedAddonAttrIds = new Set();
+
+      const handleUnauthorized = (resp) => {
+        if (resp.status === 401) {
+          clearAuthSession();
+          window.location.replace('/admin-login');
+          return true;
+        }
+        return false;
+      };
+
+      const showAlert = (msg, type = 'error') => {
+        const box = document.getElementById('alertBox');
+        box.className = 'rounded-xl border px-4 py-3 text-xs md:text-sm font-semibold ' + (
+          type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : 'bg-rose-50 border-rose-200 text-rose-700'
+        );
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        setTimeout(() => box.classList.add('hidden'), 6000);
+      };
+
+      function getUnitAttractionStats(attractionId) {
+        if (!lookedUpTicket || !selectedUnitIds.size) {
+          return { hasActive: false, usedCount: 0, totalCount: 0 };
+        }
+        const relevant = lookedUpUnitUsages.filter(
+          (uu) => selectedUnitIds.has(uu.unit_id) && uu.attraction_id === attractionId
+        );
+        const hasActive = relevant.some((uu) => uu.usage_status === 'BELUM_DIGUNAKAN');
+        const usedCount = relevant.filter((uu) => uu.usage_status === 'SUDAH_DIGUNAKAN').length;
+        return { hasActive, usedCount, totalCount: relevant.length };
+      }
+
+      document.getElementById('cashierMeta').textContent =
+        `${user.full_name} • ${ROLE_LABELS[user.role] || user.role}${user.assigned_counter ? ' • ' + user.assigned_counter : ''}`;
+
+      const chSelect = document.getElementById('salesChannel');
+      if (user.role === 'SUB_LOKET' || user.role === 'LOKET_UTAMA') {
+        chSelect.value = user.role;
+        chSelect.disabled = true;
+      }
+
+      const today = getTodayWib();
+      const visitDateEl = document.getElementById('visitDate');
+      visitDateEl.value = today;
+      visitDateEl.min = today;
+
+      const payMethodEl = document.getElementById('payMethod');
+      const dokuHintEl = document.getElementById('dokuMethodHint');
+      const btnSubmitNewEl = document.getElementById('btnSubmitNew');
+
+      payMethodEl.addEventListener('change', () => {
+        const isDoku = payMethodEl.value === 'DOKU';
+        dokuHintEl.classList.toggle('hidden', !isDoku);
+        btnSubmitNewEl.textContent = isDoku
+          ? 'Lanjutkan Pembayaran via DOKU'
+          : 'Proses Bayar & Terbitkan Tiket';
+      });
+
+      const addonPayMethodEl = document.getElementById('addonPayMethod');
+      const addonDokuHintEl = document.getElementById('addonDokuMethodHint');
+      const btnSubmitAddonEl = document.getElementById('btnSubmitAddon');
+
+      addonPayMethodEl.addEventListener('change', () => {
+        const isDoku = addonPayMethodEl.value === 'DOKU';
+        addonDokuHintEl.classList.toggle('hidden', !isDoku);
+        btnSubmitAddonEl.textContent = isDoku
+          ? 'Lanjutkan Pembayaran Add-On via DOKU'
+          : 'Bayar & Tambahkan ke Unit Terpilih';
+      });
+
+      const tabNew = document.getElementById('tabNew');
+      const tabAddon = document.getElementById('tabAddon');
+      const panelNew = document.getElementById('panelNew');
+      const panelAddon = document.getElementById('panelAddon');
+
+      function activateTabNew() {
+        tabNew.className = 'px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-teal-700 text-white transition';
+        tabAddon.className = 'px-4 py-2 text-xs md:text-sm font-bold rounded-lg text-slate-600 hover:bg-slate-100 transition';
+        panelNew.classList.remove('hidden');
+        panelAddon.classList.add('hidden');
+      }
+
+      function activateTabAddon() {
+        tabAddon.className = 'px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-teal-700 text-white transition';
+        tabNew.className = 'px-4 py-2 text-xs md:text-sm font-bold rounded-lg text-slate-600 hover:bg-slate-100 transition';
+        panelAddon.classList.remove('hidden');
+        panelNew.classList.add('hidden');
+        document.getElementById('lookupCode').focus();
+      }
+
+      tabNew.addEventListener('click', activateTabNew);
+      tabAddon.addEventListener('click', activateTabAddon);
+
+      // Tangani redirect balik dari DOKU untuk pembayaran Add-On
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('addon_paid') === '1') {
+        const paidOrderCode = urlParams.get('order_code') || '';
+        activateTabAddon();
+        showAlert(
+          `Pembayaran Add-On${paidOrderCode ? ` (${paidOrderCode})` : ''} via DOKU berhasil dikonfirmasi dan kuota wahana telah aktif!`,
+          'success'
+        );
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const promoInputEl = document.getElementById('promoInput');
+      const btnClaimPromoEl = document.getElementById('btnClaimPromo');
+      const btnClearPromoEl = document.getElementById('btnClearPromo');
+      const promoFeedbackEl = document.getElementById('promoFeedback');
+
+      function getCurrentNewSubtotal() {
+        const qty = Math.max(1, Number(document.getElementById('qtyInput').value || 1));
+        let sub = 0;
+        if (newOrderType === 'BUNDLING') {
+          const pkg = catalog.packages.find((p) => p.id === selectedPackageId);
+          if (pkg) sub = Number(pkg.package_price) * qty;
+        } else {
+          for (const id of selectedNewAttrIds) {
+            const a = catalog.attractions.find((x) => x.id === id);
+            if (a) sub += Number(a.base_price) * qty;
+          }
+        }
+        return sub;
+      }
+
+      function clearPromoState({ keepInput = false, message = '', isError = false } = {}) {
+        appliedPromo = null;
+        if (!keepInput) promoInputEl.value = '';
+        btnClearPromoEl.classList.add('hidden');
+        if (message) {
+          promoFeedbackEl.textContent = message;
+          promoFeedbackEl.className = `text-[11px] mt-1 font-semibold ${isError ? 'text-rose-600' : 'text-emerald-700'}`;
+          promoFeedbackEl.classList.remove('hidden');
+        } else {
+          promoFeedbackEl.classList.add('hidden');
+        }
+      }
+
+      function calcNewTotal() {
+        const sub = getCurrentNewSubtotal();
+        const discount = appliedPromo ? Math.min(Number(appliedPromo.discount_amount || 0), sub) : 0;
+        const total = Math.max(0, sub - discount);
+
+        document.getElementById('newSubtotal').textContent = formatRupiah(sub);
+        const discRow = document.getElementById('newDiscountRow');
+        if (appliedPromo && discount > 0) {
+          document.getElementById('newPromoCodeLabel').textContent = appliedPromo.code;
+          document.getElementById('newDiscount').textContent = `- ${formatRupiah(discount)}`;
+          discRow.classList.remove('hidden');
+        } else {
+          discRow.classList.add('hidden');
+        }
+        document.getElementById('newTotal').textContent = formatRupiah(total);
+      }
+
+      btnClaimPromoEl.addEventListener('click', async () => {
+        const code = promoInputEl.value.trim().toUpperCase();
+        const subtotal = getCurrentNewSubtotal();
+        if (!code) {
+          clearPromoState({ keepInput: true, message: 'Masukkan kode promo terlebih dahulu.', isError: true });
+          calcNewTotal();
+          return;
+        }
+        if (subtotal <= 0) {
+          clearPromoState({ keepInput: true, message: 'Pilih paket atau wahana terlebih dahulu.', isError: true });
+          calcNewTotal();
+          return;
+        }
+        btnClaimPromoEl.disabled = true;
+        btnClaimPromoEl.textContent = 'Cek...';
+        try {
+          const res = await fetch(`${API_BASE}/catalog/validate-promo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, subtotal })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            clearPromoState({ keepInput: true, message: data.error || 'Kode promo tidak valid.', isError: true });
+            calcNewTotal();
+            return;
+          }
+          appliedPromo = {
+            code: data.code || code,
+            discount_amount: Number(data.discount_amount || 0)
+          };
+          promoInputEl.value = appliedPromo.code;
+          btnClearPromoEl.classList.remove('hidden');
+          promoFeedbackEl.textContent = `Promo ${appliedPromo.code} berhasil diklaim! Hemat ${formatRupiah(appliedPromo.discount_amount)}.`;
+          promoFeedbackEl.className = 'text-[11px] mt-1 font-semibold text-emerald-700';
+          promoFeedbackEl.classList.remove('hidden');
+          calcNewTotal();
+        } catch {
+          clearPromoState({ keepInput: true, message: 'Gagal memvalidasi kode promo.', isError: true });
+          calcNewTotal();
+        } finally {
+          btnClaimPromoEl.disabled = false;
+          btnClaimPromoEl.textContent = 'Klaim';
+        }
+      });
+
+      btnClearPromoEl.addEventListener('click', () => {
+        clearPromoState();
+        calcNewTotal();
+      });
+
+      promoInputEl.addEventListener('input', () => {
+        if (appliedPromo && promoInputEl.value.trim().toUpperCase() !== appliedPromo.code) {
+          clearPromoState({ keepInput: true });
+          calcNewTotal();
+        }
+      });
+
+      document.getElementById('btnTypeBundling').addEventListener('click', () => {
+        newOrderType = 'BUNDLING';
+        document.getElementById('btnTypeBundling').className = 'px-3.5 py-1.5 bg-teal-700 text-white';
+        document.getElementById('btnTypeCustom').className = 'px-3.5 py-1.5 bg-white text-slate-600 hover:bg-slate-50';
+        document.getElementById('newBundlingWrap').classList.remove('hidden');
+        document.getElementById('newCustomWrap').classList.add('hidden');
+        if (appliedPromo) clearPromoState({ keepInput: true, message: 'Jenis tiket berubah — silakan klik Klaim ulang promo.' });
+        calcNewTotal();
+      });
+
+      document.getElementById('btnTypeCustom').addEventListener('click', () => {
+        newOrderType = 'CUSTOM';
+        document.getElementById('btnTypeCustom').className = 'px-3.5 py-1.5 bg-teal-700 text-white';
+        document.getElementById('btnTypeBundling').className = 'px-3.5 py-1.5 bg-white text-slate-600 hover:bg-slate-50';
+        document.getElementById('newCustomWrap').classList.remove('hidden');
+        document.getElementById('newBundlingWrap').classList.add('hidden');
+        if (appliedPromo) clearPromoState({ keepInput: true, message: 'Jenis tiket berubah — silakan klik Klaim ulang promo.' });
+        calcNewTotal();
+      });
+
+      function calcAddonTotal() {
+        const qty = selectedUnitIds.size > 0
+          ? selectedUnitIds.size
+          : 0;
+        document.getElementById('addonQty').value = qty || 1;
+
+        const list = document.getElementById('addonSelectedList');
+        let total = 0;
+        if (selectedAddonAttrIds.size === 0) {
+          list.innerHTML = '<p class="text-slate-400">Belum ada wahana dipilih.</p>';
+        } else {
+          const rows = [];
+          const displayQty = qty || Math.max(1, Number(lookedUpTicket?.quantity || 1));
+          for (const id of selectedAddonAttrIds) {
+            const a = catalog.attractions.find((x) => x.id === id);
+            if (!a) continue;
+            const line = Number(a.base_price) * displayQty;
+            total += line;
+            rows.push(`<div class="flex justify-between gap-2"><span>${escapeHtml(a.name)} ×${displayQty}</span><span class="font-bold">${formatRupiah(line)}</span></div>`);
+          }
+          list.innerHTML = rows.join('');
+        }
+        document.getElementById('addonTotal').textContent = formatRupiah(total);
+        const missingUnitSelection = lookedUpUnits.length > 0 && selectedUnitIds.size === 0;
+        btnSubmitAddonEl.disabled = !lookedUpTicket || selectedAddonAttrIds.size === 0 || missingUnitSelection;
+      }
+
+      function renderUnitsSelector() {
+        const wrap = document.getElementById('lkUnitsWrap');
+        if (!lookedUpUnits.length) {
+          wrap.innerHTML = '<p class="text-xs text-slate-400">Tiket belum memiliki unit gelang (akan memakai pax order).</p>';
+          return;
+        }
+        wrap.innerHTML = lookedUpUnits.map((u) => `
+          <label class="flex items-center gap-2 border rounded-xl p-2.5 text-xs cursor-pointer transition ${selectedUnitIds.has(u.id) ? 'border-teal-700 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-400'}">
+            <input type="checkbox" class="addon-unit-cb accent-teal-700" value="${escapeHtml(u.id)}" ${selectedUnitIds.has(u.id) ? 'checked' : ''} />
+            <div class="min-w-0">
+              <div class="font-mono font-bold text-slate-900 truncate">${escapeHtml(u.unit_code)}</div>
+              <div class="text-slate-500 truncate">${escapeHtml(u.holder_name)}</div>
+            </div>
+          </label>
+        `).join('');
+        wrap.querySelectorAll('.addon-unit-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            if (cb.checked) selectedUnitIds.add(cb.value);
+            else selectedUnitIds.delete(cb.value);
+            renderUnitsSelector();
+            renderAddonAttractions();
+            calcAddonTotal();
+          });
+        });
+      }
+
+      document.getElementById('btnSelectAllUnits').addEventListener('click', () => {
+        if (!lookedUpUnits.length) return;
+        selectedUnitIds = new Set(lookedUpUnits.map((u) => u.id));
+        renderUnitsSelector();
+        renderAddonAttractions();
+        calcAddonTotal();
+      });
+
+      document.getElementById('btnClearAllUnits').addEventListener('click', () => {
+        selectedUnitIds.clear();
+        renderUnitsSelector();
+        renderAddonAttractions();
+        calcAddonTotal();
+      });
+
+      function renderAddonAttractions() {
+        const addonWrap = document.getElementById('addonAttractionsWrap');
+        addonWrap.innerHTML = catalog.attractions.map((a) => {
+          const stats = getUnitAttractionStats(a.id);
+          let statusBadge = '';
+          if (stats.hasActive) {
+            statusBadge = '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Masih aktif di gelang terpilih</span>';
+          } else if (stats.usedCount > 0) {
+            statusBadge = `<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Sudah digunakan ${stats.usedCount}× • bisa beli lagi</span>`;
+          }
+          return `
+            <label class="flex items-start gap-2.5 border rounded-xl p-3 cursor-pointer transition ${selectedAddonAttrIds.has(a.id) ? 'border-teal-700 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-400'}">
+              <input type="checkbox" class="mt-0.5 addon-attr-cb accent-teal-700" value="${escapeHtml(a.id)}" ${selectedAddonAttrIds.has(a.id) ? 'checked' : ''} />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold text-slate-900">${escapeHtml(a.name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(a.location_name)}</div>
+                <div class="text-xs font-bold text-teal-700 mt-0.5">${formatRupiah(a.base_price)} / pax</div>
+                ${statusBadge}
+              </div>
+            </label>
+          `;
+        }).join('');
+        addonWrap.querySelectorAll('.addon-attr-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            if (cb.checked) {
+              const stats = getUnitAttractionStats(cb.value);
+              const attr = catalog.attractions.find((x) => x.id === cb.value);
+              if (stats.hasActive && attr) {
+                cb.checked = false;
+                const msg = `masih ada tiket yang berlaku di wahana ${attr.name}`;
+                showAlert(msg, 'error');
+                alert(msg);
+                return;
+              }
+              selectedAddonAttrIds.add(cb.value);
+            } else {
+              selectedAddonAttrIds.delete(cb.value);
+            }
+            renderAddonAttractions();
+            calcAddonTotal();
+          });
+        });
+      }
+
+      function renderCatalog() {
+        const pkgWrap = document.getElementById('newBundlingWrap');
+        pkgWrap.innerHTML = catalog.packages.map((p) => `
+          <button type="button" data-pkg="${escapeHtml(p.id)}" class="pkg-card text-left border rounded-xl p-3.5 transition ${selectedPackageId === p.id ? 'border-teal-700 bg-teal-50 ring-1 ring-teal-700' : 'border-slate-200 bg-white hover:border-teal-400'}">
+            <div class="font-extrabold text-sm text-slate-900">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(p.description || '')}</div>
+            <div class="text-teal-700 font-black text-sm mt-2">${formatRupiah(p.package_price)} / pax</div>
+          </button>
+        `).join('') || '<p class="text-xs text-slate-400">Belum ada paket aktif.</p>';
+
+        pkgWrap.querySelectorAll('.pkg-card').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedPackageId = btn.dataset.pkg;
+            if (appliedPromo) clearPromoState({ keepInput: true, message: 'Paket berubah — silakan klik Klaim ulang promo.' });
+            renderCatalog();
+            calcNewTotal();
+          });
+        });
+
+        const customWrap = document.getElementById('newCustomWrap');
+        customWrap.innerHTML = catalog.attractions.map((a) => `
+          <label class="flex items-start gap-2.5 border rounded-xl p-3 cursor-pointer transition ${selectedNewAttrIds.has(a.id) ? 'border-teal-700 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-400'}">
+            <input type="checkbox" class="mt-0.5 new-attr-cb accent-teal-700" value="${escapeHtml(a.id)}" ${selectedNewAttrIds.has(a.id) ? 'checked' : ''} />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">${escapeHtml(a.name)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(a.location_name)}</div>
+              <div class="text-xs font-bold text-teal-700 mt-0.5">${formatRupiah(a.base_price)} / pax</div>
+            </div>
+          </label>
+        `).join('');
+        customWrap.querySelectorAll('.new-attr-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            cb.checked ? selectedNewAttrIds.add(cb.value) : selectedNewAttrIds.delete(cb.value);
+            if (appliedPromo) clearPromoState({ keepInput: true, message: 'Pilihan wahana berubah — silakan klik Klaim ulang promo.' });
+            calcNewTotal();
+          });
+        });
+
+        renderAddonAttractions();
+      }
+
+      async function loadCatalog() {
+        try {
+          const res = await fetch(`${API_BASE}/catalog`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal memuat katalog.');
+          catalog = data;
+          if (!selectedPackageId && catalog.packages?.length) selectedPackageId = catalog.packages[0].id;
+          renderCatalog();
+          calcNewTotal();
+        } catch (err) {
+          showAlert(err.message);
+        }
+      }
+
+      async function lookupTicket(rawCode, { preserveResult = false } = {}) {
+        const code = String(rawCode || '').trim().toUpperCase();
+        if (!code) return showAlert('Masukkan kode tiket terlebih dahulu.');
+        try {
+          const res = await fetch(`${API_BASE}/pos/tickets/lookup?code=${encodeURIComponent(code)}`, {
+            headers: getAuthHeaders()
+          });
+          if (handleUnauthorized(res)) return;
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Tiket tidak ditemukan.');
+
+          lookedUpTicket = data.ticket;
+          lookedUpUnits = Array.isArray(data.units) ? data.units : [];
+          lookedUpUnitUsages = Array.isArray(data.unit_usages) ? data.unit_usages : [];
+
+          const matchedUnit = lookedUpUnits.find((u) => String(u.unit_code || '').toUpperCase() === code);
+          const hintEl = document.getElementById('lkAutoSelectHint');
+          if (matchedUnit) {
+            selectedUnitIds = new Set([matchedUnit.id]);
+            hintEl.textContent = `Auto-pilih 1 unit sesuai kode gelang: ${matchedUnit.unit_code}`;
+            hintEl.classList.remove('hidden');
+          } else {
+            selectedUnitIds = new Set(lookedUpUnits.map((u) => u.id));
+            hintEl.textContent = lookedUpUnits.length
+              ? `Kode master terdeteksi — otomatis memilih seluruh ${lookedUpUnits.length} unit gelang.`
+              : '';
+            hintEl.classList.toggle('hidden', !lookedUpUnits.length);
+          }
+
+          document.getElementById('lkTicketCode').textContent = data.ticket.ticket_code;
+          document.getElementById('lkCustomerName').textContent = data.ticket.customer_name;
+          const custCodeEl = document.getElementById('lkCustomerCode');
+          if (data.ticket.customer_code) {
+            custCodeEl.textContent = data.ticket.customer_code;
+            custCodeEl.classList.remove('hidden');
+          } else {
+            custCodeEl.classList.add('hidden');
+          }
+          document.getElementById('lkVisitDate').textContent = data.ticket.active_visit_date;
+          document.getElementById('lkExistingQuotas').innerHTML = (data.quotas || []).map((q) => {
+            const sisa = Math.max(0, Number(q.total_pax) - Number(q.used_pax));
+            const cls = sisa === 0 ? 'bg-slate-200 text-slate-600' : 'bg-teal-100 text-teal-800';
+            const addonTag = q.is_addon ? ' [ADD-ON]' : '';
+            return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cls}">${escapeHtml(q.attraction_name)}${addonTag} (${q.used_pax}/${q.total_pax} terpakai)</span>`;
+          }).join('') || '<span class="text-xs text-slate-400">Belum ada kuota wahana.</span>';
+
+          renderUnitsSelector();
+          renderAddonAttractions();
+          document.getElementById('lookupInfo').classList.remove('hidden');
+          if (!preserveResult) {
+            document.getElementById('addonResult').classList.add('hidden');
+          }
+          calcAddonTotal();
+        } catch (err) {
+          lookedUpTicket = null;
+          lookedUpUnits = [];
+          lookedUpUnitUsages = [];
+          selectedUnitIds.clear();
+          document.getElementById('lookupInfo').classList.add('hidden');
+          document.getElementById('lkAutoSelectHint').classList.add('hidden');
+          renderAddonAttractions();
+          calcAddonTotal();
+          showAlert(err.message);
+        }
+      }
+
+      document.getElementById('qtyInput').addEventListener('input', () => {
+        if (appliedPromo) clearPromoState({ keepInput: true, message: 'Jumlah pax berubah — silakan klik Klaim ulang promo.' });
+        calcNewTotal();
+      });
+
+      btnSubmitNewEl.addEventListener('click', async () => {
+        const selectedMethod = payMethodEl.value;
+        const isDoku = selectedMethod === 'DOKU';
+        const sessionToken = 'pos_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+
+        btnSubmitNewEl.disabled = true;
+        btnSubmitNewEl.textContent = isDoku ? 'Membuat sesi DOKU...' : 'Memproses...';
+        try {
+          const res = await fetch(`${API_BASE}/orders`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+              session_token: sessionToken,
+              customer_name: document.getElementById('custName').value.trim(),
+              customer_email: document.getElementById('custEmail').value.trim(),
+              customer_phone: document.getElementById('custPhone').value.trim(),
+              order_type: newOrderType,
+              package_id: newOrderType === 'BUNDLING' ? selectedPackageId : null,
+              attraction_ids: newOrderType === 'CUSTOM' ? [...selectedNewAttrIds] : [],
+              visit_date: visitDateEl.value,
+              quantity: Number(document.getElementById('qtyInput').value || 1),
+              promo_code: appliedPromo?.code || promoInputEl.value.trim() || undefined,
+              sales_channel: chSelect.value,
+              counter_name: user.assigned_counter || undefined,
+              pos_payment_method: selectedMethod
+            })
+          });
+          if (handleUnauthorized(res)) return;
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Gagal menyimpan transaksi.');
+
+          if (data.requires_doku) {
+            const dokuRes = await fetch(`${API_BASE}/payments/doku/create`, {
+              method: 'POST',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                order_id: data.order.id,
+                session_token: sessionToken
+              })
+            });
+            if (handleUnauthorized(dokuRes)) return;
+            const dokuData = await dokuRes.json().catch(() => ({}));
+            if (!dokuRes.ok) throw new Error(dokuData.error || 'Gagal membuka halaman pembayaran DOKU.');
+            if (dokuData.already_paid && dokuData.ticket_token) {
+              window.location.replace(`/ticket?token=${encodeURIComponent(dokuData.ticket_token)}`);
+              return;
+            }
+            if (dokuData.payment_url) {
+              window.location.href = dokuData.payment_url;
+              return;
+            }
+            throw new Error('URL halaman pembayaran DOKU tidak diterima.');
+          }
+
+          const tCode = data.issued_ticket?.ticket_code || data.order?.order_code;
+          const box = document.getElementById('newResult');
+          box.innerHTML = `
+            <div class="font-bold text-emerald-800">Transaksi Berhasil (PAID)</div>
+            <div>Order: <strong class="font-mono">${escapeHtml(data.order.order_code)}</strong></div>
+            <div>Tiket: <strong class="font-mono">${escapeHtml(tCode)}</strong></div>
+            <div>Metode: <strong>${escapeHtml(data.order.pos_payment_method || selectedMethod)}</strong></div>
+            <div>Total: <strong>${formatRupiah(data.order.total_amount)}</strong></div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href="/admin/loket/cetak-gelang?code=${encodeURIComponent(tCode)}" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold">Cetak Gelang / Struk</a>
+              <a href="/admin/transaksi/tiket?code=${encodeURIComponent(tCode)}&from=loket" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-700">Detail Tiket</a>
+              <a href="/cek-tiket.html?code=${encodeURIComponent(tCode)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-700">Cek Resi</a>
+            </div>
+          `;
+          box.classList.remove('hidden');
+          clearPromoState();
+          calcNewTotal();
+          showAlert('Transaksi walk-in berhasil dan tiket diterbitkan!', 'success');
+        } catch (err) {
+          showAlert(err.message);
+        } finally {
+          btnSubmitNewEl.disabled = false;
+          btnSubmitNewEl.textContent = payMethodEl.value === 'DOKU'
+            ? 'Lanjutkan Pembayaran via DOKU'
+            : 'Proses Bayar & Terbitkan Tiket';
+        }
+      });
+
+      document.getElementById('formLookup').addEventListener('submit', (e) => {
+        e.preventDefault();
+        lookupTicket(document.getElementById('lookupCode').value, { preserveResult: false });
+      });
+
+      btnSubmitAddonEl.addEventListener('click', async () => {
+        if (!lookedUpTicket) return showAlert('Cari tiket awal terlebih dahulu.');
+        if (lookedUpUnits.length > 0 && selectedUnitIds.size === 0) {
+          return showAlert('Pilih minimal 1 gelang peserta penerima add-on.');
+        }
+
+        // Validasi akhir sebelum kirim: cegah jika masih ada sesi wahana aktif pada gelang terpilih
+        for (const attrId of selectedAddonAttrIds) {
+          const stats = getUnitAttractionStats(attrId);
+          if (stats.hasActive) {
+            const attr = catalog.attractions.find((x) => x.id === attrId);
+            const msg = `masih ada tiket yang berlaku di wahana ${attr ? attr.name : ''}`.trim();
+            showAlert(msg, 'error');
+            alert(msg);
+            return;
+          }
+        }
+
+        const selectedMethod = addonPayMethodEl.value;
+        const isDoku = selectedMethod === 'DOKU';
+        btnSubmitAddonEl.disabled = true;
+        btnSubmitAddonEl.textContent = isDoku ? 'Membuat sesi DOKU...' : 'Menyimpan Add-On...';
+        try {
+          const res = await fetch(`${API_BASE}/pos/tickets/${lookedUpTicket.ticket_id}/addons`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+              attraction_ids: [...selectedAddonAttrIds],
+              unit_ids: [...selectedUnitIds],
+              quantity: selectedUnitIds.size > 0 ? selectedUnitIds.size : Number(lookedUpTicket.quantity || 1),
+              pos_payment_method: selectedMethod,
+              sales_channel: chSelect.value,
+              counter_name: user.assigned_counter || undefined
+            })
+          });
+          if (handleUnauthorized(res)) return;
+          const data = await res.json();
+          if (!res.ok) {
+            if (String(data.error || '').toLowerCase().includes('masih ada tiket yang berlaku di wahana')) {
+              alert(data.error);
+            }
+            throw new Error(data.error || 'Gagal menambahkan wahana.');
+          }
+
+          if (data.requires_doku && data.payment_url) {
+            window.location.href = data.payment_url;
+            return;
+          }
+          if (data.requires_doku && data.addon_order?.id) {
+            const dokuRes = await fetch(`${API_BASE}/payments/doku/create`, {
+              method: 'POST',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({ order_id: data.addon_order.id })
+            });
+            if (handleUnauthorized(dokuRes)) return;
+            const dokuData = await dokuRes.json().catch(() => ({}));
+            if (!dokuRes.ok) throw new Error(dokuData.error || 'Gagal membuka halaman pembayaran DOKU.');
+            if (dokuData.payment_url) {
+              window.location.href = dokuData.payment_url;
+              return;
+            }
+          }
+
+          const box = document.getElementById('addonResult');
+          box.innerHTML = `
+            <div class="font-bold text-emerald-800">Add-On Berhasil Ditambahkan!</div>
+            <div>Order Add-On: <strong class="font-mono">${escapeHtml(data.addon_order.order_code)}</strong></div>
+            <div>Masuk ke Tiket: <strong class="font-mono">${escapeHtml(data.ticket_code)}</strong></div>
+            <div>Metode: <strong>${escapeHtml(data.addon_order.pos_payment_method || selectedMethod)}</strong></div>
+            <div>Unit Penerima: <strong>${(data.target_units || []).length} gelang</strong></div>
+            <div>Total Bayar: <strong>${formatRupiah(data.addon_order.total_amount)}</strong></div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href="/admin/loket/cetak-gelang?code=${encodeURIComponent(data.ticket_code)}&from=loket" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold">Cetak Gelang / Struk</a>
+            </div>
+          `;
+          box.classList.remove('hidden');
+          selectedAddonAttrIds.clear();
+          renderCatalog();
+          calcAddonTotal();
+          await lookupTicket(data.ticket_code || document.getElementById('lookupCode').value, { preserveResult: true });
+          showAlert('Wahana tambahan berhasil masuk ke unit gelang terpilih!', 'success');
+        } catch (err) {
+          showAlert(err.message);
+        } finally {
+          btnSubmitAddonEl.disabled = false;
+          btnSubmitAddonEl.textContent = addonPayMethodEl.value === 'DOKU'
+            ? 'Lanjutkan Pembayaran Add-On via DOKU'
+            : 'Bayar & Tambahkan ke Unit Terpilih';
+        }
+      });
+
+      loadCatalog();
+    }
+  </script>
+</body>
+</html>
