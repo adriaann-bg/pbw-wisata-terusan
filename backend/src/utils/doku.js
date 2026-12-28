@@ -39,6 +39,14 @@ function safeCompare(a, b) {
 }
 
 /**
+ * Normalisasi nomor telepon ke format digit murni agar aman di DOKU
+ */
+function sanitizeDokuPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '').slice(0, 16);
+  return digits.length >= 6 ? digits : '';
+}
+
+/**
  * Normalisasi metode pembayaran dari payload webhook / status API DOKU
  * Contoh hasil: DOKU-VA_MANDIRI, DOKU-DANA, DOKU-KREDIVO, DOKU-ALFAMART, DOKU-QRIS
  */
@@ -79,7 +87,6 @@ export function extractDokuPaymentMethod(payload) {
 
   if (!raw) return 'DOKU';
 
-  // Rapikan penamaan umum DOKU
   const map = {
     VIRTUAL_ACCOUNT_MANDIRI: 'VA_MANDIRI',
     VIRTUAL_ACCOUNT_BCA: 'VA_BCA',
@@ -135,21 +142,31 @@ export async function createDokuCheckout({
   const requestId = uuidv4();
   const requestTimestamp = createUtcTimestamp();
 
+  const cleanPhone = sanitizeDokuPhone(customerPhone);
+  const cleanEmail = String(customerEmail || '').trim();
+  const cleanCallbackUrl = String(callbackUrl || '').trim();
+
+  const customer = {
+    name: String(customerName || 'Pengunjung').trim().slice(0, 100) || 'Pengunjung'
+  };
+  if (cleanEmail) customer.email = cleanEmail;
+  if (cleanPhone) customer.phone = cleanPhone;
+
+  const orderPayload = {
+    amount: Math.round(Number(amount)),
+    invoice_number: String(orderCode).trim(),
+    auto_redirect: true
+  };
+  if (cleanCallbackUrl) {
+    orderPayload.callback_url = cleanCallbackUrl;
+  }
+
   const payload = {
-    order: {
-      amount: Math.round(Number(amount)),
-      invoice_number: String(orderCode),
-      callback_url: callbackUrl,
-      auto_redirect: true
-    },
+    order: orderPayload,
     payment: {
       payment_due_date: 15
     },
-    customer: {
-      name: String(customerName || 'Pengunjung').slice(0, 100),
-      email: String(customerEmail || '').trim(),
-      phone: String(customerPhone || '').replace(/[^\d+]/g, '').slice(0, 20)
-    }
+    customer
   };
 
   const rawBody = JSON.stringify(payload);
@@ -202,7 +219,7 @@ export async function createDokuCheckout({
 
 /**
  * Cek status transaksi langsung ke API DOKU (Orders Status API)
- * Berguna saat redirect balik dari DOKU ke localhost atau bila webhook terlambat.
+ * Berguna saat redirect balik dari DOKU ke frontend atau bila webhook terlambat.
  */
 export async function checkDokuOrderStatus(invoiceNumber) {
   const config = getDokuConfig();

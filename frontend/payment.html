@@ -218,6 +218,13 @@
           // Abaikan payload tidak valid
         }
       });
+      sse.onerror = () => {
+        // Serverless function bisa menutup SSE; biarkan polling 3 detik mengambil alih
+        if (sse) {
+          sse.close();
+          sse = null;
+        }
+      };
 
       pollTimer = setInterval(async () => {
         if (redirected) return;
@@ -240,6 +247,7 @@
       clearError();
       btnDokuPay.disabled = true;
       btnDokuPay.textContent = 'Menghubungkan ke DOKU...';
+      let isRedirecting = false;
       try {
         const resp = await fetch(`${API_BASE}/payments/doku/create`, {
           method: 'POST',
@@ -255,19 +263,24 @@
           return;
         }
         if (data.already_paid) {
+          isRedirecting = true;
           redirectToTicket(data);
           return;
         }
-        if (data.payment_url) {
-          window.location.href = data.payment_url;
+        const targetUrl = safeUrl(data.payment_url, '');
+        if (targetUrl && (targetUrl.startsWith('https://') || targetUrl.startsWith('http://'))) {
+          isRedirecting = true;
+          window.location.href = targetUrl;
           return;
         }
-        showError('URL pembayaran DOKU tidak diterima.');
+        showError('URL pembayaran DOKU tidak valid atau tidak diterima.');
       } catch {
         showError('Terjadi gangguan jaringan saat menghubungi server pembayaran.');
       } finally {
-        btnDokuPay.disabled = false;
-        btnDokuPay.textContent = 'Lanjutkan Pembayaran via DOKU (QRIS / VA / E-Wallet)';
+        if (!isRedirecting) {
+          btnDokuPay.disabled = false;
+          btnDokuPay.textContent = 'Lanjutkan Pembayaran via DOKU (QRIS / VA / E-Wallet)';
+        }
       }
     };
 
