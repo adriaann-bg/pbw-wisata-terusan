@@ -1210,7 +1210,7 @@ router.post(
         [t.id]
       );
 
-      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const frontendUrl = process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://wisataterusan.adriandev.my.id' : 'http://localhost:3000');
       const visitDateStr = formatDateOnly(t.active_visit_date);
       const tokenizedUrl = `${frontendUrl}/ticket?token=${encodeURIComponent(t.qr_encrypted_payload)}`;
 
