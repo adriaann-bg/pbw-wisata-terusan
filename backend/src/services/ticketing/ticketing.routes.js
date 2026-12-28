@@ -961,7 +961,7 @@ router.get('/tickets/pdf/:token', pdfLimiter, async (req, res) => {
       [ticket.id]
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://wisataterusan.adriandev.my.id' : 'http://localhost:3000');
     const pdfBuffer = await generateEticketPdfBuffer({
       ticketCode: ticket.ticket_code,
       orderCode: ticket.order_code,

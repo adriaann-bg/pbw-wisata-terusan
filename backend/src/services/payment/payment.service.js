@@ -246,7 +246,7 @@ export async function issueTicketForPaidOrder(orderId) {
     if (existing.rowCount > 0) {
       await client.query('COMMIT');
       const ex = existing.rows[0];
-      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+      const frontendUrl = process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://wisataterusan.adriandev.my.id' : 'http://localhost:3000');
       const qrImg = await QRCode.toDataURL(ex.qr_encrypted_payload, { width: 240, margin: 1 });
       return {
         ticket_code: ex.ticket_code,
@@ -262,7 +262,7 @@ export async function issueTicketForPaidOrder(orderId) {
     const { publicToken, tokenHash } = generateTokenizedTicketToken();
     const prefix = order.order_type === 'BUNDLING' ? 'BD' : 'CT';
     const ticketCode = `${prefix}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://wisataterusan.adriandev.my.id' : 'http://localhost:3000');
     const tokenizedUrl = `${frontendUrl}/ticket?token=${encodeURIComponent(publicToken)}`;
 
     const itemsRes = await client.query('SELECT * FROM order_items WHERE order_id = $1', [order.id]);
