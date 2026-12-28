@@ -47,9 +47,12 @@ function canAccessOrder(req, order) {
 function getBaseFrontendUrl(req) {
   const envUrl = String(process.env.FRONTEND_URL || process.env.APP_BASE_URL || '').trim();
   if (envUrl) return envUrl.replace(/\/+$/, '');
+  if (process.env.NODE_ENV === 'production') {
+    return 'https://wisataterusan.adriandev.my.id';
+  }
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
   const host = req.headers['x-forwarded-host'] || req.get('host');
-  return `${proto}://${host}`;
+  return `${proto}://${host}`.replace(/\/+$/, '');
 }
 
 function buildAddonPaidResponse(order) {
@@ -101,7 +104,7 @@ async function markOrderPaidWithMethod(orderId, paymentMethod) {
 }
 
 /**
- * Sinkronisasi status order PENDING ke DOKU Status API (fallback jika webhook tertunda / localhost)
+ * Sinkronisasi status order PENDING ke DOKU Status API (fallback jika webhook tertunda)
  */
 async function syncPendingDokuOrder(order) {
   if (!order || order.payment_status !== 'PENDING') return order;
@@ -149,7 +152,7 @@ async function syncPendingDokuOrder(order) {
 // POST /api/payments/doku/create — Buat sesi DOKU Hosted Checkout (QRIS, VA, E-Wallet, Paylater, dll.)
 router.post('/doku/create', checkoutLimiter, optionalJwt, async (req, res) => {
   try {
-    const { order_id } = req.body || {};
+    const { order_id, force_new = false } = req.body || {};
     if (!isValidUuid(order_id)) {
       return res.status(400).json({ error: 'order_id tidak valid.' });
     }
@@ -189,6 +192,25 @@ router.post('/doku/create', checkoutLimiter, optionalJwt, async (req, res) => {
 
     if (order.payment_status !== 'PENDING') {
       return res.status(400).json({ error: `Pesanan tidak dapat dibayar (status: ${order.payment_status}).` });
+    }
+
+    // Cegah duplikasi pembuatan sesi checkout dengan invoice_number sama di DOKU
+    if (
+      !force_new &&
+      order.qris_reference_id &&
+      typeof order.qris_payload_url === 'string' &&
+      order.qris_payload_url.startsWith('http')
+    ) {
+      return res.json({
+        order_id: order.id,
+        order_code: order.order_code,
+        is_addon: Boolean(order.is_addon),
+        total_amount: order.total_amount,
+        payment_url: order.qris_payload_url,
+        expired_date: null,
+        reference_id: order.qris_reference_id,
+        reused: true
+      });
     }
 
     const dokuConfig = getDokuConfig();

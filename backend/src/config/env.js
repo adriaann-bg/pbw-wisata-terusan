@@ -47,7 +47,9 @@ export function getAllowedOrigins() {
     ...(process.env.CORS_ALLOWED_ORIGINS || '').split(',')
   ];
 
-  if (!isProduction()) {
+  if (isProduction()) {
+    candidates.push('https://wisataterusan.adriandev.my.id');
+  } else {
     candidates.push('http://localhost:3000', 'http://127.0.0.1:3000');
   }
 
@@ -65,12 +67,14 @@ export function getAllowedOrigins() {
 }
 
 export function getDokuConfig() {
-  const baseUrl = (process.env.DOKU_BASE_URL || 'https://api-sandbox.doku.com').replace(/\/+$/, '');
-  const clientId = process.env.DOKU_CLIENT_ID || '';
-  const secretKey = process.env.DOKU_SECRET_KEY || '';
+  const baseUrl = String(process.env.DOKU_BASE_URL || 'https://api-sandbox.doku.com')
+    .trim()
+    .replace(/\/+$/, '');
+  const clientId = String(process.env.DOKU_CLIENT_ID || '').trim();
+  const secretKey = String(process.env.DOKU_SECRET_KEY || '').trim();
   const isConfigured = Boolean(clientId && secretKey);
   return {
-    mode: process.env.DOKU_MODE || 'sandbox',
+    mode: String(process.env.DOKU_MODE || 'sandbox').trim().toLowerCase(),
     baseUrl,
     clientId,
     secretKey,
